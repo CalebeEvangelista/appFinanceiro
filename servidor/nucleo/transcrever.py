@@ -7,9 +7,14 @@ from . import config
 log = logging.getLogger("financeiro")
 _modelo = None
 _trava = threading.Lock()
+# Quem hospeda o financeiro pode emprestar a própria transcrição (o Alfred já tem o Whisper carregado):
+# externo(caminho) -> texto. Assim o servidor não carrega um segundo modelo na memória.
+externo = None
 
 
 def disponivel():
+    if externo is not None:
+        return True
     try:
         import faster_whisper  # noqa: F401
         return True
@@ -19,6 +24,8 @@ def disponivel():
 
 def transcrever(caminho):
     global _modelo
+    if externo is not None:
+        return (externo(caminho) or "").strip()
     from faster_whisper import WhisperModel
     with _trava:
         if _modelo is None:

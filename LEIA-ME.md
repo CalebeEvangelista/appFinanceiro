@@ -1,6 +1,6 @@
 # App Financeiro
 
-App pessoal de finanças: Android (APK, mesmo esquema do Treino do Bruce) + Telegram. Criado em 06/12/2026.
+App pessoal de finanças: Android (APK, mesmo esquema do Treino do Bruce) + web + Telegram pelo Alfred. Repositório: github.com/CalebeEvangelista/appFinanceiro. Criado em 06/12/2026.
 Firebase: projeto `meu-app-financeiro-437db`. Dono: uid `uDapZbcsw0MwG8k4pxwxr9XbMA03`.
 
 ## Estado
@@ -51,11 +51,16 @@ Console do Firebase → Firestore → Regras → colar `firebase/firestore.rules
 Ou: `cd firebase && firebase deploy --only firestore`. Para liberar outra pessoa: uid na lista `permitido()` das regras e em
 `UIDS_PERMITIDOS` no `.env` do servidor. No Firebase Auth, deixe o cadastro de novas contas **desligado**.
 
-## Subir o bot
-1. Crie o bot no @BotFather e ponha o token em `servidor/.env` (a partir de `.env.exemplo`).
-2. Mande qualquer mensagem ao bot: ele responde com o seu chat id. Ponha em `TELEGRAM_PERMITIDOS`.
-3. Conta de serviço do Firebase em `segredos/firebase-admin.json`; `casaos/docker-compose.yml` no CasaOS (igual ao Alfred).
-4. No app (ou, até o app existir, criando `codigos/123456` à mão no console), gere o código e mande `/vincular 123456`.
+## Telegram = o Alfred (@alfred_calebot)
+Desde 06/12/2026 o financeiro roda **dentro do Alfred** (H:/Meu Drive/MARCA PESSOAL/alfred-bot), no mesmo contêiner:
+mesmo Claude logado, mesmo Whisper, sem bot nem contêiner novo. A ideia é o Alfred ir ganhando funções (estilo Meu Assessor).
+- `alfred-bot/nucleo/financeiro.py` carrega `servidor/nucleo` daqui (como `fin_nucleo`) e começa a ouvir o app.
+- `alfred-bot/scripts/enviar.sh` leva `servidor/nucleo` e `www/financas.js` para `projeto/financeiro/` no servidor.
+- Liga sozinho quando existir a chave da conta de serviço em `/DATA/AppData/alfred/projeto/dados/segredos/financeiro.json`.
+- No Telegram: gasto do jeito que vier ("almoço 42 no cartão", áudio, foto ou PDF da nota) vira um cartão com
+  ✓ Lançar / Descartar / 💬 Era conversa. "/gastos", "/contas", "/emprestimos", ou perguntas como "quanto gastei esse mês?".
+  Ligar a conta: no app, Ajustes > Telegram > Gerar código, e mande `/vincular 123456` ao Alfred.
+- `servidor/principal.py`, `canais/telegram.py` e `casaos/docker-compose.yml` ficam como reserva (bot separado); não usar sem motivo.
 
 ## Abrir caminho para algo novo
 - **Canal novo** (WhatsApp, e-mail…): `servidor/canais/base.py` explica. Ele só cria entradas; consultas prontas em `nucleo/consultas.py`.
@@ -66,3 +71,4 @@ Ou: `cd firebase && firebase deploy --only firestore`. Para liberar outra pessoa
 - Cálculos e leitor de texto: `node --test "H:/Meu Drive/APP FINANCEIRO/testes/financas.test.js"` (14 testes).
 - Regras no emulador: `bash testes/regras.sh` (8 testes; precisa de Java e Firebase CLI).
 - Servidor de ponta a ponta no emulador: `bash testes/servidor.sh` (6 testes; Telegram e IA ficam de fora).
+- Financeiro dentro do Alfred, no emulador: `bash testes/alfred.sh` (6 testes: filtro de mensagens, vínculo, lançar, botões, consultas).

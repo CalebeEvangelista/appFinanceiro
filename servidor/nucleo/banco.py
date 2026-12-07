@@ -18,10 +18,18 @@ _db = None
 
 
 def iniciar():
+    """Conecta num app do Firebase com nome próprio ("financeiro"): dentro do Alfred já existe o app padrão
+    (o do Oráculo, outro projeto), e os dois convivem. Credencial: FIN_CREDENCIAL (chave da conta de serviço)
+    ou, sem ela, a padrão do Google (GOOGLE_APPLICATION_CREDENTIALS)."""
     global _db
     if _db is None:
-        firebase_admin.initialize_app(credentials.ApplicationDefault(), {"projectId": config.PROJETO})
-        _db = firestore.client()
+        cred = (credentials.Certificate(config.CREDENCIAL) if config.CREDENCIAL
+                else credentials.ApplicationDefault())
+        try:
+            app = firebase_admin.get_app("financeiro")
+        except ValueError:
+            app = firebase_admin.initialize_app(cred, {"projectId": config.PROJETO}, name="financeiro")
+        _db = firestore.client(app)
     return _db
 
 

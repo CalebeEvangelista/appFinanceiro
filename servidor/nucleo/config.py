@@ -14,6 +14,7 @@ DADOS.mkdir(parents=True, exist_ok=True)
 CALCULO_JS = RAIZ.parent / "www" / "financas.js"   # os mesmos cálculos e o mesmo leitor de texto do app
 
 PROJETO = os.getenv("FIREBASE_PROJECT_ID", "meu-app-financeiro-437db")
+CREDENCIAL = os.getenv("FIN_CREDENCIAL", "")   # chave da conta de serviço (JSON); vazio = credencial padrão do Google
 UIDS_PERMITIDOS = [u.strip() for u in os.getenv("UIDS_PERMITIDOS", "uDapZbcsw0MwG8k4pxwxr9XbMA03").split(",") if u.strip()]
 CANAIS = [c.strip() for c in os.getenv("CANAIS", "telegram").split(",") if c.strip()]
 
