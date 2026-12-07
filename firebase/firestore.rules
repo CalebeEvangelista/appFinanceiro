@@ -1,0 +1,168 @@
+rules_version = '2';
+
+// App Financeiro · regras do Firestore (projeto meu-app-financeiro-437db). Sem Firebase Storage.
+//
+// 1. Só os uids da lista PERMITIDOS usam o app (hoje, só o dono). Para liberar alguém: ponha o uid aqui
+//    e em UIDS_PERMITIDOS no .env do servidor.
+// 2. Cada um só enxerga e altera usuarios/{seu uid}/...
+// 3. O servidor (bot do Telegram + processador) usa o Admin SDK, que não passa por estas regras.
+//    O que só o servidor pode gravar (vínculos de chat) fica bloqueado para o app.
+//
+// Dinheiro: inteiro em centavos (R$ 42,00 = 4200). Datas 'AAAA-MM-DD'. Meses 'AAAA-MM'.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- funções ----------
+    function permitido() {
+      return request.auth != null && request.auth.uid in ['uDapZbcsw0MwG8k4pxwxr9XbMA03'];
+    }
+    function dono(uid) { return permitido() && request.auth.uid == uid; }
+    function dados() { return request.resource.data; }
+    function so(campos) { return dados().keys().hasOnly(campos); }
+    function mudou() { return dados().diff(resource.data).affectedKeys(); }
+    function centavos(v) { return v is int && v >= 0 && v <= 100000000000; }   // até R$ 1 bilhão
+    function data(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function mes(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}$'); }
+    function texto(v, max) { return v is string && v.size() <= max; }
+    function falta(campo) { return !(campo in dados()); }
+    function quando(campo) { return falta(campo) || dados()[campo] is timestamp; }  // o app manda serverTimestamp()
+
+    // ---------- usuário ----------
+    match /usuarios/{uid} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid)
+        && so(['nome', 'email', 'moeda', 'orcamentoMensal', 'diaInicioMes', 'fuso', 'preferencias',
+               'criadoEm', 'atualizadoEm', 'versaoEsquema'])
+        && (falta('orcamentoMensal') || centavos(dados().orcamentoMensal))
+        && (falta('diaInicioMes') || (dados().diaInicioMes is int && dados().diaInicioMes >= 1 && dados().diaInicioMes <= 28))
+        && quando('criadoEm') && quando('atualizadoEm');
+
+      // Lançamentos confirmados. Quando nasce de uma entrada, o id do lançamento É o id da entrada:
+      // confirmar duas vezes não cria dois lançamentos (o segundo 'create' falha porque o documento já existe).
+      match /lancamentos/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid)
+          && so(['tipo', 'valor', 'descricao', 'categoria', 'data', 'forma', 'origem', 'entradaId',
+                 'contaFixaId', 'emprestimoId', 'tags', 'obs', 'criadoEm', 'atualizadoEm'])
+          && dados().tipo in ['despesa', 'receita']
+          && centavos(dados().valor) && dados().valor > 0
+          && data(dados().data)
+          && (falta('descricao') || texto(dados().descricao, 200))
+          && (falta('categoria') || texto(dados().categoria, 60))
+          && (falta('entradaId') || dados().entradaId == id)
+          && quando('criadoEm') && quando('atualizadoEm');
+      }
+
+      // Entradas: caixa de captura (texto, áudio, foto/PDF de nota) de qualquer canal.
+      // Ciclo: pendente -> processando -> interpretado | erro -> confirmado | descartado.
+      // O app cria 'pendente'; o servidor processa; o app confirma (junto com o lançamento), descarta ou
+      // manda reprocessar. Nunca volta de 'confirmado'.
+      match /entradas/{id} {
+        allow read, delete: if dono(uid);
+        allow create: if dono(uid)
+          && so(['canal', 'tipo', 'texto', 'anexo', 'status', 'criadoEm', 'meta'])
+          && dados().canal == 'app'
+          && dados().tipo in ['texto', 'audio', 'foto']
+          && dados().status == 'pendente'
+          && (falta('texto') || texto(dados().texto, 2000))
+          && (falta('anexo') || (dados().anexo is map && dados().anexo.keys().hasOnly(['mime', 'bytes'])))
+          && quando('criadoEm');
+        allow update: if dono(uid)
+          && mudou().hasOnly(['status', 'lancamentoId', 'atualizadoEm'])
+          && (
+            (resource.data.status == 'interpretado' && dados().status == 'confirmado'
+               && dados().lancamentoId == id
+               && existsAfter(/databases/$(database)/documents/usuarios/$(uid)/lancamentos/$(id)))
+            || (resource.data.status == 'interpretado' && dados().status in ['descartado', 'pendente'])
+            || (resource.data.status == 'erro' && dados().status in ['pendente', 'descartado'])
+          );
+      }
+
+      // Anexo de uma entrada do app (foto comprimida ou áudio curto), em base64, no lugar do Storage.
+      // Mesmo id da entrada. Até ~700 KB de arquivo (limite do documento é 1 MiB). O servidor apaga depois de ler.
+      match /anexos/{id} {
+        allow read, delete: if dono(uid);
+        allow create: if dono(uid)
+          && so(['mime', 'dados', 'criadoEm'])
+          && dados().mime.matches('^(image/(jpeg|png|webp)|audio/(webm|ogg|mp4|mpeg|aac)|application/pdf)$')
+          && dados().dados is string && dados().dados.size() <= 950000
+          && quando('criadoEm');
+      }
+
+      match /categorias/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid)
+          && so(['nome', 'icone', 'cor', 'tipo', 'orcamento', 'ordem', 'arquivada', 'palavras'])
+          && texto(dados().nome, 40)
+          && (falta('orcamento') || centavos(dados().orcamento))
+          && (falta('palavras') || (dados().palavras is list && dados().palavras.size() <= 100));
+      }
+
+      // Contas fixas. 'pagos' guarda cada mês pago: {'2026-12': {valor, pagoEm, lancamentoId}}
+      match /contasFixas/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid)
+          && so(['nome', 'valor', 'valorVariavel', 'diaVencimento', 'categoria', 'forma', 'ativa', 'inicio', 'fim',
+                 'lembrarDiasAntes', 'pagos', 'obs', 'criadoEm', 'atualizadoEm'])
+          && texto(dados().nome, 60)
+          && centavos(dados().valor)
+          && dados().diaVencimento is int && dados().diaVencimento >= 1 && dados().diaVencimento <= 31
+          && mes(dados().inicio)
+          && (falta('fim') || dados().fim == null || mes(dados().fim))
+          && (falta('pagos') || dados().pagos is map)
+          && quando('criadoEm') && quando('atualizadoEm');
+      }
+
+      // Empréstimos que EU fiz a outras pessoas (a receber).
+      // Os itens de 'pagamentos' ({data, valor, forma}) são conferidos no app e no cálculo (regras não
+      // conseguem percorrer listas); o cálculo ignora item inválido.
+      match /emprestimos/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid)
+          && so(['pessoa', 'contato', 'valor', 'data', 'juros', 'vencimento', 'status', 'pagamentos', 'obs',
+                 'criadoEm', 'atualizadoEm'])
+          && texto(dados().pessoa, 80)
+          && centavos(dados().valor) && dados().valor > 0
+          && data(dados().data)
+          && dados().juros is map
+          && dados().juros.tipo in ['nenhum', 'simples', 'composto']
+          && (dados().juros.tipo == 'nenhum'
+              || (dados().juros.taxa is number && dados().juros.taxa >= 0 && dados().juros.taxa <= 100))
+          && (!('periodo' in dados().juros) || dados().juros.periodo in ['dia', 'mes', 'ano'])
+          && dados().status in ['aberto', 'quitado', 'perdido']
+          && (falta('pagamentos') || (dados().pagamentos is list && dados().pagamentos.size() <= 500))
+          && quando('criadoEm') && quando('atualizadoEm');
+      }
+
+      // Vínculos de canais (Telegram...): só o servidor grava. O app mostra o estado e pode desvincular (apagar).
+      match /vinculos/{canal} {
+        allow read, delete: if dono(uid);
+      }
+
+      // Integrações futuras (Open Finance, planilhas...): o app liga/desliga e guarda opções. Segredos nunca aqui.
+      match /integracoes/{nome} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid) && so(['ativa', 'opcoes', 'atualizadoEm']);
+      }
+    }
+
+    // Código de 6 dígitos para vincular um chat: o app cria; o servidor confere a idade (10 min) pelo criadoEm,
+    // que é a hora do servidor (não depende do relógio do celular), grava o vínculo e apaga o código.
+    match /codigos/{codigo} {
+      allow create: if permitido()
+        && codigo.matches('^[0-9]{6}$')
+        && so(['uid', 'canal', 'criadoEm'])
+        && dados().uid == request.auth.uid
+        && dados().canal == 'telegram'
+        && dados().criadoEm == request.time;
+      allow read, delete: if permitido() && resource.data.uid == request.auth.uid;
+    }
+
+    // chats/{canal}_{chatId} -> uid: índice do servidor para achar o dono de um chat. Fechado para o app.
+    // Todo o resto também fechado.
+    match /{caminho=**} {
+      allow read, write: if false;
+    }
+  }
+}

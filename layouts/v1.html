@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>V1 · Claro</title>
+<style>
+:root{--nv:#0B1F3A;--nv2:#2B3F5C;--y:#FFD400;--y2:#FFF4B8;--t:#0A0A0A;--m:#6A7486;--l:#E7EAEF;--l2:#F4F5F7;--bg:#FFFFFF;
+--s:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--d:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--s);color:var(--t);background:#DCDFE4;font-variant-numeric:tabular-nums}
+.palco{width:1500px;padding:44px 60px 50px;display:flex;flex-direction:column;gap:28px}
+.cab{display:flex;align-items:baseline;gap:18px}
+.cab b{font-family:var(--d);font-size:32px;font-weight:700;color:var(--nv);letter-spacing:-.01em}
+.cab span{color:#4A5466;font-size:16px}
+.cab i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-left:6px}
+.tels{display:grid;grid-template-columns:repeat(3,410px);gap:40px 56px;justify-content:center}
+.tw{display:flex;flex-direction:column;align-items:center;gap:14px}
+.tw>em{font-style:normal;font-size:14px;font-weight:600;letter-spacing:.14em;color:#3B4556}
+.tel{width:410px;height:864px;border-radius:54px;border:10px solid #111418;background:var(--bg);overflow:hidden;position:relative;box-shadow:0 30px 60px rgba(11,31,58,.18)}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-size:15px;font-weight:600}
+.sb svg{height:12px}
+.tela{padding:4px 22px 0;height:calc(100% - 44px - 80px);overflow:hidden;display:flex;flex-direction:column}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* barra inferior */
+.tab{position:absolute;left:0;right:0;bottom:0;height:80px;background:var(--nv);display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding-top:12px}
+.tab div{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:#8E9BB0;position:relative}
+.tab div.on{color:#fff;font-weight:600}
+.tab div.on::after{content:"";position:absolute;bottom:-9px;width:18px;height:3px;border-radius:2px;background:var(--y)}
+.tab svg.i{width:22px;height:22px}
+.tab .mais{margin-top:-30px}
+.tab .mais b{width:60px;height:60px;border-radius:50%;background:var(--y);color:var(--nv);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px #fff,0 6px 14px rgba(11,31,58,.25)}
+.tab .mais b svg.i{width:28px;height:28px;stroke-width:2.4}
+.tab .mais.on::after{display:none}
+/* tipografia */
+.k{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--m)}
+.h1{font-family:var(--d);font-size:22px;font-weight:700;color:var(--nv)}
+.big{font-family:var(--d);font-weight:700;color:var(--nv);letter-spacing:-.02em;line-height:1}
+.big small{font-size:.5em;font-weight:600;margin-right:4px;vertical-align:.45em;letter-spacing:0}
+.mu{color:var(--m)}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.bar{height:8px;border-radius:4px;background:var(--l);overflow:hidden}.bar i{display:block;height:100%;background:var(--nv);border-radius:4px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.sec a{font-size:12px;color:var(--nv);font-weight:600;text-decoration:none}
+.hr{height:1px;background:var(--l)}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;background:var(--l2);color:var(--nv2);white-space:nowrap}
+.pill.y{background:var(--y);color:var(--t)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;border-radius:14px;font-size:16px;font-weight:700}
+.btn.y{background:var(--y);color:var(--t)}
+.btn.o{border:1.5px solid var(--nv);color:var(--nv)}
+.ic{width:34px;height:34px;border-radius:10px;background:var(--l2);color:var(--nv);display:flex;align-items:center;justify-content:center;flex:none}
+.ic svg.i{width:18px;height:18px}
+/* tela 1 */
+.mes{display:flex;justify-content:space-between;align-items:center;height:40px;color:var(--nv)}
+.mes b{font-size:16px;font-weight:600}
+.cat{display:grid;grid-template-columns:92px 1fr 86px;align-items:center;gap:10px;font-size:13px;height:24px}
+.cat .bar{height:6px}.cat span:last-child{text-align:right;font-weight:600}
+.li{display:flex;align-items:center;gap:12px;height:44px;font-size:14px}
+.li .v{font-weight:600;text-align:right}
+.li small{display:block;font-size:12px;color:var(--m)}
+/* tela 2 */
+.op{display:flex;align-items:center;gap:16px;height:92px;border:1.5px solid var(--l);border-radius:18px;padding:0 20px}
+.op .ic{width:52px;height:52px;border-radius:14px;background:var(--nv);color:#fff}
+.op .ic svg.i{width:26px;height:26px}
+.op b{font-size:18px;color:var(--nv);display:block}
+.op small{font-size:13px;color:var(--m)}
+.campo{display:flex;align-items:center;gap:10px;height:56px;border-radius:14px;background:var(--l2);padding:0 8px 0 18px;font-size:16px}
+.campo .env{width:42px;height:42px;border-radius:12px;background:var(--nv);color:#fff;display:flex;align-items:center;justify-content:center}
+/* tela 3 */
+.card{border:1.5px solid var(--l);border-radius:20px;padding:22px 20px}
+.dl{display:grid;grid-template-columns:110px 1fr;row-gap:0;font-size:15px}
+.dl dt{color:var(--m);height:40px;display:flex;align-items:center;border-top:1px solid var(--l)}
+.dl dd{font-weight:600;height:40px;display:flex;align-items:center;border-top:1px solid var(--l)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{font-size:13px;padding:8px 13px;border-radius:20px;border:1.5px solid var(--l);color:var(--nv2);font-weight:500}
+.chips span.on{background:var(--y);border-color:var(--y);color:var(--t);font-weight:700}
+/* tela 4 */
+.pe{padding:14px 0;border-top:1px solid var(--l)}
+.av{width:38px;height:38px;border-radius:50%;background:var(--nv);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;flex:none}
+.pe .bar{height:5px;margin-top:10px}
+/* tela 5 */
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.dg small{display:block;font-size:12px;color:var(--m);margin-bottom:2px}.dg b{font-size:15px}
+/* tela 6 */
+.cf{display:grid;grid-template-columns:44px 1fr auto 30px;align-items:center;gap:12px;height:56px;border-top:1px solid var(--l);font-size:15px}
+.cf .dia{text-align:center;line-height:1.05}.cf .dia b{display:block;font-size:18px;color:var(--nv)}.cf .dia small{font-size:10px;color:var(--m);letter-spacing:.06em}
+.cf .n small{display:block;font-size:12px;color:var(--m)}
+.cf .v{font-weight:600;text-align:right}
+.ck{width:28px;height:28px;border-radius:50%;border:2px solid #C5CBD5;display:flex;align-items:center;justify-content:center}
+.ck.ok{background:var(--nv);border-color:var(--nv);color:#fff}.ck svg.i{width:16px;height:16px;stroke-width:2.6}
+.cf.pg .n,.cf.pg .v{color:var(--m)}.cf.pg .v{text-decoration:line-through}
+.cf.at{background:var(--y2);margin:0 -22px;padding:0 22px;border-top-color:transparent;grid-template-columns:44px 1fr auto 30px}
+.cf.at+.cf{border-top-color:transparent}
+.cf.vc .n b{font-weight:800}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+<defs>
+<symbol id="home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5V20H15v-6H9v6H3.5z"/></symbol>
+<symbol id="bill" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="loan" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+<symbol id="cam" viewBox="0 0 24 24"><path d="M3.5 8.5h3.5l2-3h6l2 3h3.5V19h-17z"/><circle cx="12" cy="13.3" r="3.4"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+<symbol id="kbd" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M8 14h8"/></symbol>
+<symbol id="tg" viewBox="0 0 24 24"><path d="M21 4 3 11.2l6.3 2.2L11.5 20l3.4-4.4 4.6 3.4z"/><path d="M9.3 13.4 21 4"/></symbol>
+<symbol id="cl" viewBox="0 0 24 24"><path d="M15 5.5 8.5 12l6.5 6.5"/></symbol>
+<symbol id="cr" viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="al" viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19z"/><path d="M12 10v4.5M12 17.5h.01"/></symbol>
+<symbol id="dn" viewBox="0 0 24 24"><path d="M12 5v14M6.5 13.5 12 19l5.5-5.5"/></symbol>
+<symbol id="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="sb" viewBox="0 0 64 12"><g fill="#0A0A0A" stroke="none"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M29 12 23.5 5.8a8 8 0 0 1 11 0z"/><rect x="40" y="1" width="21" height="10" rx="3" fill="none" stroke="#0A0A0A" stroke-width="1.2"/><rect x="42" y="3" width="15" height="6" rx="1.5"/><rect x="62" y="4" width="1.6" height="4" rx=".8"/></g></symbol>
+</defs></svg>
+
+<div class="palco" id="app">
+  <div class="cab"><b>V1 · Claro</b><span>Branco e muito respiro · navy estrutural · amarelo só para ação e atenção<i style="background:#0B1F3A"></i><i style="background:#FFD400"></i><i style="background:#fff;box-shadow:0 0 0 1px #aab"></i></span></div>
+  <div class="tels">
+
+  <!-- 1 INICIO -->
+  <div class="tw"><div class="tel">
+    <div class="sb"><span>9:41</span><svg viewBox="0 0 64 12" width="64"><use href="#sb"/></svg></div>
+    <div class="tela">
+      <div class="mes"><svg class="i"><use href="#cl"/></svg><b>Dezembro 2026</b><svg class="i"><use href="#cr"/></svg></div>
+      <div style="margin-top:10px" class="mu" >Gasto em dezembro</div>
+      <div class="big" style="font-size:44px;margin-top:6px"><small>R$</small>3.482,90</div>
+      <div class="row" style="margin-top:8px;font-size:13px;gap:4px"><svg class="i" style="width:15px;height:15px;color:var(--nv)"><use href="#dn"/></svg><b style="color:var(--nv)">10% menos</b><span class="mu">que novembro (R$ 3.871,20)</span></div>
+
+      <div style="margin-top:20px">
+        <div class="row" style="font-size:13px;margin-bottom:7px"><span><b>70%</b> do orçamento</span><span class="sp"></span><span class="mu">restam R$ 1.517,10 de R$ 5.000</span></div>
+        <div class="bar"><i style="width:70%"></i></div>
+      </div>
+
+      <div style="margin-top:22px;display:flex;flex-direction:column;gap:4px">
+        <div class="cat"><span>Casa</span><div class="bar"><i style="width:100%"></i></div><span>R$ 1.569,90</span></div>
+        <div class="cat"><span>Alimentação</span><div class="bar"><i style="width:70%"></i></div><span>R$ 1.096,40</span></div>
+        <div class="cat"><span>Transporte</span><div class="bar"><i style="width:33%"></i></div><span>R$ 512,60</span></div>
+        <div class="cat"><span>Lazer</span><div class="bar"><i style="width:19%"></i></div><span>R$ 304,00</span></div>
+      </div>
+
+      <div style="margin-top:20px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="background:var(--l2);border-radius:14px;padding:12px 14px">
+          <div class="k" style="font-size:11px">Próximas contas</div>
+          <div style="margin-top:8px;font-size:14px;font-weight:600">Luz · R$ 186,40</div>
+          <span class="pill y" style="margin-top:4px">vence em 3 dias</span>
+          <div style="margin-top:8px;font-size:13px">Academia · R$ 99,90</div>
+          <div class="mu" style="font-size:12px">em 4 dias</div>
+        </div>
+        <div style="background:var(--l2);border-radius:14px;padding:12px 14px">
+          <div class="k" style="font-size:11px">A receber</div>
+          <div class="big" style="font-size:24px;margin-top:10px"><small>R$</small>1.898,89</div>
+          <div class="mu" style="font-size:12px;margin-top:6px">de 3 pessoas</div>
+          <div style="font-size:12px;margin-top:10px;color:var(--nv);font-weight:600">João, Maria e Pedro</div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px">
+        <div class="sec"><span class="k">Últimos lançamentos</span><a>Ver todos</a></div>
+        <div class="li"><div class="ic"><svg class="i"><use href="#mic"/></svg></div><div class="sp">Almoço<small>Alimentação · hoje</small></div><div class="v">R$ 42,00</div></div>
+        <div class="li"><div class="ic"><svg class="i"><use href="#cam"/></svg></div><div class="sp">Supermercado Dia<small>Alimentação · ontem</small></div><div class="v">R$ 187,32</div></div>
+        <div class="li"><div class="ic"><svg class="i"><use href="#tg"/></svg></div><div class="sp">Uber<small>Transporte · 04/12</small></div><div class="v">R$ 23,50</div></div>
+      </div>
+    </div>
+    <div class="tab"><div class="on"><svg class="i"><use href="#home"/></svg>Início</div><div><svg class="i"><use href="#bill"/></svg>Contas</div><div class="mais"><b><svg class="i"><use href="#plus"/></svg></b></div><div><svg class="i"><use href="#loan"/></svg>Empréstimos</div><div><svg class="i"><use href="#gear"/></svg>Ajustes</div></div>
+  </div><em>01 · INÍCIO</em></div>
+
+  <!-- 2 LANCAR -->
+  <div class="tw"><div class="tel">
+    <div class="sb"><span>9:41</span><svg viewBox="0 0 64 12" width="64"><use href="#sb"/></svg></div>
+    <div class="tela">
+      <div class="row" style="height:40px;justify-content:flex-end;color:var(--nv)"><svg class="i" style="width:24px;height:24px"><use href="#x"/></svg></div>
+      <div class="h1" style="font-size:28px;margin-top:14px">Novo gasto</div>
+      <div class="mu" style="margin-top:6px;font-size:15px">Como você quer lançar?</div>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:30px">
+        <div class="op"><div class="ic"><svg class="i"><use href="#cam"/></svg></div><div><b>Foto da nota</b><small>A IA lê valor, loja e data</small></div></div>
+        <div class="op"><div class="ic"><svg class="i"><use href="#mic"/></svg></div><div><b>Áudio</b><small>Fale do seu jeito, ex.: “gastei 42 no almoço”</small></div></div>
+        <div class="op"><div class="ic"><svg class="i"><use href="#kbd"/></svg></div><div><b>Escrever</b><small>Uma frase curta basta</small></div></div>
+      </div>
+      <div class="k" style="margin-top:36px;margin-bottom:10px">Ou digite aqui</div>
+      <div class="campo"><span class="mu sp">almoço 42 no cartão</span><div class="env"><svg class="i"><use href="#cr"/></svg></div></div>
+      <div class="row mu" style="margin-top:16px;font-size:13px;gap:8px"><svg class="i" style="width:16px;height:16px"><use href="#tg"/></svg>Também funciona mandando mensagem no Telegram</div>
+    </div>
+    <div class="tab"><div><svg class="i"><use href="#home"/></svg>Início</div><div><svg class="i"><use href="#bill"/></svg>Contas</div><div class="mais on"><b><svg class="i"><use href="#plus"/></svg></b></div><div><svg class="i"><use href="#loan"/></svg>Empréstimos</div><div><svg class="i"><use href="#gear"/></svg>Ajustes</div></div>
+  </div><em>02 · LANÇAR</em></div>
+
+  <!-- 3 CONFIRMAR -->
+  <div class="tw"><div class="tel">
+    <div class="sb"><span>9:41</span><svg viewBox="0 0 64 12" width="64"><use href="#sb"/></svg></div>
+    <div class="tela">
+      <div class="row" style="height:40px;color:var(--nv)"><svg class="i" style="width:24px;height:24px"><use href="#back"/></svg><b style="font-size:16px">Confirmar gasto</b></div>
+      <div class="row mu" style="margin-top:16px;font-size:13px;gap:8px"><svg class="i" style="width:16px;height:16px"><use href="#mic"/></svg>Você disse</div>
+      <div style="margin-top:4px;font-size:15px;font-style:italic;color:#3B4556">“gastei 42 reais no almoço”</div>
+      <div class="card" style="margin-top:20px">
+        <div class="k">A IA entendeu</div>
+        <div class="big" style="font-size:48px;margin:12px 0 18px"><small>R$</small>42,00</div>
+        <dl class="dl"><dt>Descrição</dt><dd>Almoço</dd><dt>Categoria</dt><dd>Alimentação</dd><dt>Data</dt><dd>Hoje, 06/12</dd><dt>Pagamento</dt><dd>Cartão de crédito</dd></dl>
+      </div>
+      <div class="k" style="margin-top:22px;margin-bottom:10px">Trocar categoria</div>
+      <div class="chips"><span class="on">Alimentação</span><span>Transporte</span><span>Casa</span><span>Lazer</span><span>Saúde</span><span>Outros</span></div>
+      <div class="sp"></div>
+      <div class="btn y">Confirmar</div>
+      <div class="btn o" style="margin:10px 0 40px"><svg class="i" style="width:18px;height:18px"><use href="#pen"/></svg>Editar</div>
+    </div>
+    <div class="tab"><div><svg class="i"><use href="#home"/></svg>Início</div><div><svg class="i"><use href="#bill"/></svg>Contas</div><div class="mais on"><b><svg class="i"><use href="#plus"/></svg></b></div><div><svg class="i"><use href="#loan"/></svg>Empréstimos</div><div><svg class="i"><use href="#gear"/></svg>Ajustes</div></div>
+  </div><em>03 · CONFIRMAR LANÇAMENTO</em></div>
+
+  <!-- 4 EMPRESTIMOS -->
+  <div class="tw"><div class="tel">
+    <div class="sb"><span>9:41</span><svg viewBox="0 0 64 12" width="64"><use href="#sb"/></svg></div>
+    <div class="tela">
+      <div class="row" style="height:40px"><span class="h1">Empréstimos</span></div>
+      <div class="mu" style="margin-top:16px">Total a receber hoje</div>
+      <div class="big" style="font-size:46px;margin-top:6px"><small>R$</small>1.898,89</div>
+      <div class="mu" style="font-size:13px;margin-top:8px">3 pessoas · R$ 500,00 já recebidos</div>
+
+      <div style="margin-top:24px">
+        <div class="pe">
+          <div class="row"><div class="av">J</div><div class="sp"><b style="font-size:16px">João</b><div class="mu" style="font-size:12px">R$ 1.000,00 em 01/08</div></div><div style="text-align:right"><div class="big" style="font-size:20px">R$ 876,39</div><div class="mu" style="font-size:11px">hoje, com juros</div></div></div>
+          <div class="row" style="margin-top:10px"><span class="pill">2% a.m. composto</span><span class="sp"></span><span class="mu" style="font-size:12px">pagou R$ 200,00</span></div>
+          <div class="bar"><i style="width:19%"></i></div>
+        </div>
+        <div class="pe">
+          <div class="row"><div class="av">M</div><div class="sp"><b style="font-size:16px">Maria</b><div class="mu" style="font-size:12px">R$ 800,00 em 15/09</div></div><div style="text-align:right"><div class="big" style="font-size:20px">R$ 500,00</div><div class="mu" style="font-size:11px">hoje</div></div></div>
+          <div class="row" style="margin-top:10px"><span class="pill">sem juros</span><span class="sp"></span><span class="mu" style="font-size:12px">pagou R$ 300,00</span></div>
+          <div class="bar"><i style="width:37.5%"></i></div>
+        </div>
+        <div class="pe">
+          <div class="row"><div class="av">P</div><div class="sp"><b style="font-size:16px">Pedro</b><div class="mu" style="font-size:12px">R$ 500,00 em 01/09</div></div><div style="text-align:right"><div class="big" style="font-size:20px">R$ 522,50</div><div class="mu" style="font-size:11px">hoje, com juros</div></div></div>
+          <div class="row" style="margin-top:10px"><span class="pill">1,5% a.m. simples</span><span class="sp"></span><span class="mu" style="font-size:12px">nada pago ainda</span></div>
+          <div class="bar"><i style="width:0"></i></div>
+        </div>
+      </div>
+      <div class="sp"></div>
+      <div class="btn o" style="margin-bottom:40px"><svg class="i" style="width:18px;height:18px"><use href="#plus"/></svg>Novo empréstimo</div>
+    </div>
+    <div class="tab"><div><svg class="i"><use href="#home"/></svg>Início</div><div><svg class="i"><use href="#bill"/></svg>Contas</div><div class="mais"><b><svg class="i"><use href="#plus"/></svg></b></div><div class="on"><svg class="i"><use href="#loan"/></svg>Empréstimos</div><div><svg class="i"><use href="#gear"/></svg>Ajustes</div></div>
+  </div><em>04 · EMPRÉSTIMOS</em></div>
+
+  <!-- 5 DETALHE -->
+  <div class="tw"><div class="tel">
+    <div class="sb"><span>9:41</span><svg viewBox="0 0 64 12" width="64"><use href="#sb"/></svg></div>
+    <div class="tela">
+      <div class="row" style="height:40px;color:var(--nv)"><svg class="i" style="width:24px;height:24px"><use href="#back"/></svg><b style="font-size:16px">João</b><span class="sp"></span><span class="pill">2% a.m. composto</span></div>
+      <div class="mu" style="margin-top:14px">Saldo hoje</div>
+      <div class="big" style="font-size:46px;margin-top:6px"><small>R$</small>876,39</div>
+      <div class="mu" style="font-size:13px;margin-top:8px">Sem os pagamentos seria R$ 1.082,43</div>
+
+      <svg viewBox="0 0 326 150" width="326" height="150" style="margin-top:14px;font-family:var(--s)">
+        <g stroke="#E7EAEF" stroke-width="1"><line x1="0" y1="20" x2="326" y2="20"/><line x1="0" y1="53.3" x2="326" y2="53.3"/><line x1="0" y1="86.7" x2="326" y2="86.7"/><line x1="0" y1="120" x2="326" y2="120"/></g>
+        <g font-size="10" fill="#6A7486"><text x="0" y="16">1.100</text><text x="0" y="49">1.000</text><text x="0" y="82">900</text><text x="0" y="116">800</text></g>
+        <polyline points="40,53.3 106,46.7 172,39.9 238,32.9 304,25.9" fill="none" stroke="#9AA6B8" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <polyline points="40,53.3 106,46.7 172,73.2 238,100.3 304,94.5" fill="none" stroke="#0B1F3A" stroke-width="2.5" stroke-linejoin="round"/>
+        <g fill="#0B1F3A"><circle cx="40" cy="53.3" r="3.5"/><circle cx="106" cy="46.7" r="3.5"/><circle cx="238" cy="100.3" r="3.5"/></g>
+        <g fill="#FFD400" stroke="#0B1F3A" stroke-width="1.5"><circle cx="172" cy="73.2" r="5"/></g>
+        <circle cx="304" cy="94.5" r="6" fill="#0B1F3A" stroke="#fff" stroke-width="2"/>
+        <g font-size="11" fill="#6A7486" text-anchor="middle"><text x="40" y="140">ago</text><text x="106" y="140">set</text><text x="172" y="140">out</text><text x="238" y="140">nov</text><text x="304" y="140" fill="#0B1F3A" font-weight="700">dez</text></g>
+      </svg>
+      <div class="row mu" style="font-size:11px;gap:14px;margin-top:2px"><span class="row" style="gap:5px"><i style="width:14px;height:2.5px;background:#0B1F3A;display:inline-block"></i>saldo real</span><span class="row" style="gap:5px"><i style="width:14px;border-top:1.5px dashed #9AA6B8;display:inline-block"></i>sem pagamentos</span></div>
+
+      <div class="dg" style="margin-top:20px"><div><small>Valor inicial</small><b>R$ 1.000,00</b></div><div><small>Data</small><b>01/08/2026</b></div><div><small>Taxa</small><b>2% ao mês</b></div><div><small>Juros</small><b>Compostos</b></div></div>
+
+      <div class="k" style="margin-top:22px;margin-bottom:4px">Pagamentos recebidos</div>
+      <div class="li" style="border-bottom:1px solid var(--l)"><div class="ic"><svg class="i"><use href="#ok"/></svg></div><div class="sp">01/11/2026<small>Pix</small></div><div class="v">R$ 100,00</div></div>
+      <div class="li"><div class="ic"><svg class="i"><use href="#ok"/></svg></div><div class="sp">01/10/2026<small>Dinheiro</small></div><div class="v">R$ 100,00</div></div>
+      <div class="sp"></div>
+      <div class="btn y" style="margin-bottom:40px">Registrar pagamento</div>
+    </div>
+    <div class="tab"><div><svg class="i"><use href="#home"/></svg>Início</div><div><svg class="i"><use href="#bill"/></svg>Contas</div><div class="mais"><b><svg class="i"><use href="#plus"/></svg></b></div><div class="on"><svg class="i"><use href="#loan"/></svg>Empréstimos</div><div><svg class="i"><use href="#gear"/></svg>Ajustes</div></div>
+  </div><em>05 · EMPRÉSTIMO — DETALHE</em></div>
+
+  <!-- 6 CONTAS FIXAS -->
+  <div class="tw"><div class="tel">
+    <div class="sb"><span>9:41</span><svg viewBox="0 0 64 12" width="64"><use href="#sb"/></svg></div>
+    <div class="tela">
+      <div class="row" style="height:40px"><span class="h1">Contas fixas</span><span class="sp"></span><span class="mu" style="font-size:14px">Dezembro</span></div>
+      <div class="mu" style="margin-top:16px">Ainda falta pagar</div>
+      <div class="big" style="font-size:46px;margin-top:6px"><small>R$</small>381,19</div>
+      <div style="margin-top:16px">
+        <div class="bar"><i style="width:80.5%"></i></div>
+        <div class="row" style="font-size:13px;margin-top:8px"><span>Pago <b>R$ 1.569,90</b></span><span class="sp"></span><span class="mu">Total R$ 1.951,09</span></div>
+      </div>
+      <div style="margin-top:22px">
+        <div class="cf pg"><div class="dia"><small>DIA</small><b>01</b></div><div class="n">Internet<small>Paga</small></div><div class="v">R$ 119,90</div><div class="ck ok"><svg class="i"><use href="#ok"/></svg></div></div>
+        <div class="cf vc"><div class="dia"><small>DIA</small><b>04</b></div><div class="n"><b>Streaming</b><small class="row" style="gap:4px;color:var(--t);font-weight:600"><svg class="i" style="width:13px;height:13px"><use href="#al"/></svg>Vencida há 2 dias</small></div><div class="v" style="font-weight:800">R$ 39,90</div><div class="ck"></div></div>
+        <div class="cf pg"><div class="dia"><small>DIA</small><b>05</b></div><div class="n">Aluguel<small>Paga</small></div><div class="v">R$ 1.450,00</div><div class="ck ok"><svg class="i"><use href="#ok"/></svg></div></div>
+        <div class="cf at"><div class="dia"><small>DIA</small><b>09</b></div><div class="n"><b>Luz</b><small style="color:var(--t);font-weight:600">Vence em 3 dias</small></div><div class="v">R$ 186,40</div><div class="ck" style="border-color:var(--nv)"></div></div>
+        <div class="cf"><div class="dia"><small>DIA</small><b>10</b></div><div class="n">Academia<small>Em 4 dias</small></div><div class="v">R$ 99,90</div><div class="ck"></div></div>
+        <div class="cf"><div class="dia"><small>DIA</small><b>15</b></div><div class="n">Celular<small>Em 9 dias</small></div><div class="v">R$ 54,99</div><div class="ck"></div></div>
+      </div>
+      <div class="sp"></div>
+      <div class="btn o" style="margin-bottom:40px"><svg class="i" style="width:18px;height:18px"><use href="#plus"/></svg>Nova conta</div>
+    </div>
+    <div class="tab"><div><svg class="i"><use href="#home"/></svg>Início</div><div class="on"><svg class="i"><use href="#bill"/></svg>Contas</div><div class="mais"><b><svg class="i"><use href="#plus"/></svg></b></div><div><svg class="i"><use href="#loan"/></svg>Empréstimos</div><div><svg class="i"><use href="#gear"/></svg>Ajustes</div></div>
+  </div><em>06 · CONTAS FIXAS</em></div>
+
+  </div>
+</div>
+</body></html>

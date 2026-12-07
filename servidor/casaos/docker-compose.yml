@@ -1,0 +1,38 @@
+# App Financeiro (bot do Telegram + processador) no Batcomputador (CasaOS), mesmo esquema do Alfred.
+# Pré-requisitos em /DATA/AppData/financeiro:
+#   projeto/                    cópia de "APP FINANCEIRO" (www/ e servidor/ bastam)
+#   projeto/servidor/.env       a partir de .env.exemplo
+#   segredos/firebase-admin.json  conta de serviço do Firebase
+#   claude/                     login do Claude Code (igual ao Alfred)
+# A 1ª partida instala tudo num venv persistente (/dados/venv); as próximas só sobem o bot.
+name: financeiro
+services:
+  financeiro:
+    image: node:20-bookworm
+    container_name: financeiro
+    restart: unless-stopped
+    working_dir: /app/servidor
+    command:
+      - bash
+      - -lc
+      - |
+        set -e
+        if [ ! -x /dados/venv/bin/python ] || [ requirements.txt -nt /dados/venv/.pronto ]; then
+          apt-get update -qq && apt-get install -y -qq python3-venv ffmpeg >/dev/null
+          python3 -m venv /dados/venv && /dados/venv/bin/pip install -q -r requirements.txt && touch /dados/venv/.pronto
+        fi
+        command -v claude >/dev/null || npm i -g @anthropic-ai/claude-code@latest >/dev/null
+        exec /dados/venv/bin/python principal.py
+    environment:
+      TZ: America/Fortaleza
+      CLAUDE_CONFIG_DIR: /root/.claude
+      FIN_DADOS: /dados
+      GOOGLE_APPLICATION_CREDENTIALS: /app/segredos/firebase-admin.json
+    volumes:
+      - /DATA/AppData/financeiro/projeto:/app
+      - /DATA/AppData/financeiro/segredos:/app/segredos:ro
+      - /DATA/AppData/financeiro/dados:/dados
+      - /DATA/AppData/financeiro/claude:/root/.claude
+x-casaos:
+  architectures: [amd64, arm64]
+  main: financeiro

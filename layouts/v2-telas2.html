@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>V2 · Escuro — Telas 2</title>
+<style>
+:root{--bg:#0A0A0A;--c:#0B1F3A;--c2:#132d52;--l:#1d3a60;--t:#FFFFFF;--m:#A9B4C6;--y:#FFD400;--yt:#141000;--yb:rgba(255,212,0,.12);
+--s:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;--d:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--s);color:var(--t);background:#000;font-variant-numeric:tabular-nums}
+.palco{width:1500px;height:2000px;padding:40px 60px;background:radial-gradient(70% 40% at 50% 0%,#0d1c33 0%,#000 70%);display:flex;flex-direction:column;gap:26px}
+.cab{display:flex;align-items:baseline;gap:18px}.cab b{font-family:var(--d);font-size:32px;letter-spacing:.18em;color:var(--y);font-weight:700;flex:none}.cab span{color:var(--m);font-size:16px}
+.tels{display:flex;gap:50px;justify-content:center}
+.tw{display:flex;flex-direction:column;align-items:center;gap:14px}.tw>em{font-style:normal;letter-spacing:.3em;color:var(--m);font-size:13px;font-weight:600}
+.tel{width:410px;height:864px;border-radius:52px;border:10px solid #17191d;background:var(--bg);overflow:hidden;position:relative;box-shadow:0 40px 80px rgba(0,0,0,.7),0 0 0 1px #2a2f37}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 30px;font-size:14px;font-weight:600}
+.sb i{display:inline-block;width:4px;height:10px;background:var(--t);margin-left:2px;border-radius:1px}
+.tela{padding:4px 18px 0;height:calc(100% - 44px - 84px);overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.tela.full{height:calc(100% - 44px);padding-bottom:22px}
+/* barra inferior */
+.tab{position:absolute;left:0;right:0;bottom:0;height:84px;background:#0A0A0A;border-top:1px solid #1a2029;display:grid;grid-template-columns:repeat(5,1fr);align-items:start;padding-top:12px}
+.tab>div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--m);position:relative}
+.tab>div.on{color:var(--t);font-weight:700}.tab>div.on svg{color:var(--y)}
+.tab>div.on::before{content:"";position:absolute;top:-12px;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--y)}
+.tab svg{width:22px;height:22px}
+.tab .mais{width:56px;height:56px;border-radius:50%;background:var(--y);color:var(--yt);margin:-24px auto 0;justify-content:center;align-items:center;box-shadow:0 6px 20px rgba(255,212,0,.25),0 0 0 6px #0A0A0A}
+.tab .mais svg{width:28px;height:28px}
+/* peças */
+.card{background:var(--c);border-radius:18px;padding:14px 16px}
+.lab{font-size:13px;color:var(--m);letter-spacing:.02em}
+.tit{font-size:13px;color:var(--m);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.lk{font-size:13px;color:var(--t);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#4d6a92}
+.big{font-family:var(--d);font-weight:700;letter-spacing:-.02em;line-height:1}
+.big small{font-size:.5em;font-weight:600;color:var(--m);margin-right:4px;letter-spacing:0}
+.row{display:flex;justify-content:space-between;align-items:center}
+.bar{height:8px;border-radius:4px;background:#1f3a60;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;background:var(--t)}
+.y{color:var(--y)}.m{color:var(--m)}
+.ic{width:38px;height:38px;border-radius:12px;background:var(--c2);display:flex;align-items:center;justify-content:center;flex:none}
+.ic svg{width:19px;height:19px}
+.li{display:flex;align-items:center;gap:12px;padding:9px 0}
+.li+.li{border-top:1px solid var(--l)}
+.li .tx{flex:1;min-width:0}.li .tx b{display:block;font-size:15px;font-weight:600}.li .tx span{font-size:13px;color:var(--m)}
+.li .v{font-size:15px;font-weight:600;text-align:right}.li .v span{display:block;font-size:13px;font-weight:400;color:var(--m);margin-top:1px}
+.btn{height:54px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:16px;font-weight:700;flex:none}
+.btn.p{background:var(--y);color:var(--yt)}.btn.s{background:var(--c);color:var(--t)}
+.chip{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:18px;background:var(--c);font-size:14px;color:var(--t);border:1px solid transparent}
+.chip.on{background:var(--t);color:#0A0A0A;font-weight:700}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:8px;border:1px solid #3d5576;color:var(--m);font-weight:600}
+.top{display:flex;align-items:center;justify-content:space-between;height:38px;flex:none}
+.top h1{font-size:20px;font-weight:700}
+.seta{width:38px;height:38px;border-radius:12px;background:var(--c);display:flex;align-items:center;justify-content:center;color:var(--t);flex:none}
+.ck{width:26px;height:26px;border-radius:8px;border:2px solid #4a6489;flex:none;display:flex;align-items:center;justify-content:center}
+.ck.on{background:var(--t);border-color:var(--t);color:#0A0A0A}
+.pen{width:16px;height:16px;color:var(--m);flex:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--c);border-radius:14px;padding:4px;height:46px}
+.seg span{display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:15px;font-weight:600;color:var(--m)}
+.seg span.on{background:var(--t);color:#0A0A0A;font-weight:700}
+.alerta{background:var(--yb);border-left:3px solid var(--y);border-radius:10px}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-tg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 3 10.5l7 2.5 2.5 7z"/><path d="m21 3-11 10"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 7M19 14.8c1.4.9 2.2 2.6 2.5 5.2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4-3.5 8h3.5"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l2-6h12l2 6v6H4z"/><path d="M4 12h16M6 18v2M18 18v2"/><circle cx="8" cy="15" r=".8"/><circle cx="16" cy="15" r=".8"/></symbol>
+  </defs>
+</svg>
+<style>
+.palco{width:1920px;height:2000px}
+.tels{gap:40px}
+.fld{background:var(--c);border-radius:14px;padding:10px 16px 11px;border:1.5px solid transparent;display:flex;align-items:center;gap:12px}
+.fld .k{flex:1;min-width:0}.fld .k .lab{font-size:13px}.fld .k div+div{font-size:17px;font-weight:600;margin-top:2px}
+.fld.on{border-color:var(--t)}
+.fld svg{flex:none}
+.sw{width:50px;height:30px;border-radius:15px;background:#2b4a75;position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#A9B4C6}
+.sw.on{background:var(--t)}.sw.on::after{left:23px;background:#0A0A0A}
+.seg.s3{grid-template-columns:1fr 1fr 1fr}
+.seg.c2 span.on{background:var(--t)}
+.cx{display:flex;flex-direction:column;gap:6px}
+.st{font-size:13px;color:var(--m);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 2px}
+.lr{display:flex;align-items:center;gap:12px;padding:11px 0;font-size:15px}
+.lr+.lr{border-top:1px solid var(--l)}
+.lr .f{flex:1;min-width:0}
+.cs{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:15px;background:var(--c2);font-size:13px;font-weight:600}
+.carr{caret-color:transparent}
+.cur{display:inline-block;width:2px;height:20px;background:var(--y);vertical-align:-3px;margin-left:2px}
+</style>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-cloudx" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M3 3l18 18"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
+  <symbol id="i-brief" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V4h6v3M3 12h18"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.1-6.5 8-6.5s7 2.3 8 6.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5h4"/></symbol>
+</defs></svg>
+
+<section id="app" class="palco">
+  <div class="cab"><b>V2 · ESCURO — TELAS 2</b><span>Login, ajustes, histórico, formulários e estados. Mesmas regras: amarelo só em ação e em um alerta por tela.</span></div>
+
+  <!-- LINHA 1 -->
+  <div class="tels">
+    <!-- 1. LOGIN -->
+    <div class="tw"><div class="tel"><div class="sb"><span>9:41</span><span><i></i><i></i><i></i></span></div>
+      <div class="tela full" style="gap:14px;padding-top:70px">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:14px;margin-bottom:26px">
+          <div style="width:84px;height:84px;border-radius:24px;background:var(--c);border:1.5px solid #234372;display:flex;align-items:center;justify-content:center"><span class="big y" style="font-size:32px;letter-spacing:-.04em">R$</span></div>
+          <div style="text-align:center"><div style="font-size:24px;font-weight:700">Bem-vindo de volta</div><div class="m" style="font-size:14px;margin-top:4px">Entre para ver suas finanças</div></div>
+        </div>
+        <div class="fld on"><svg width="20" height="20" class="m"><use href="#i-mail"/></svg><div class="k"><div class="lab">E-mail</div><div>calebe@exemplo.com<span class="cur"></span></div></div></div>
+        <div class="fld"><svg width="20" height="20" class="m"><use href="#i-lock"/></svg><div class="k"><div class="lab">Senha</div><div style="letter-spacing:.2em">••••••••••</div></div><svg width="22" height="22" class="m"><use href="#i-eye"/></svg></div>
+        <div style="display:flex;align-items:center;gap:12px;padding:4px 2px">
+          <div class="ck on"><svg width="14" height="14"><use href="#i-check"/></svg></div><span style="font-size:15px">Manter conectado</span>
+        </div>
+        <div class="btn p" style="margin-top:8px">Entrar</div>
+        <div style="text-align:center;margin-top:6px"><span class="lk" style="font-size:15px">Esqueci a senha</span></div>
+        <div class="m" style="margin-top:auto;text-align:center;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="15" height="15"><use href="#i-lock"/></svg>App de uso pessoal · acesso só do dono</div>
+      </div>
+    </div><em>LOGIN</em></div>
+
+    <!-- 2. AJUSTES -->
+    <div class="tw"><div class="tel"><div class="sb"><span>9:41</span><span><i></i><i></i><i></i></span></div>
+      <div class="tela" style="gap:9px">
+        <div class="top"><h1>Ajustes</h1></div>
+        <div class="st">Conta</div>
+        <div class="card" style="padding:0 16px">
+          <div class="lr"><svg width="19" height="19" class="m"><use href="#i-mail"/></svg><span class="f">calebe@exemplo.com</span></div>
+          <div class="lr"><svg width="19" height="19" class="m"><use href="#i-out"/></svg><span class="f">Sair</span><svg width="16" height="16" class="m"><use href="#i-next"/></svg></div>
+        </div>
+        <div class="card" style="padding:12px 16px" >
+          <div class="row"><div><div class="lab">Orçamento do mês</div><div style="font-size:18px;font-weight:700;margin-top:2px">R$ 5.000,00</div></div><svg class="pen"><use href="#i-edit"/></svg></div>
+        </div>
+        <div class="row" style="margin-top:2px"><span class="st">Categorias</span><span class="lk">editar</span></div>
+        <div class="card" style="padding:11px 12px;display:flex;flex-wrap:wrap;gap:6px">
+          <span class="cs">Alimentação</span><span class="cs">Casa</span><span class="cs">Transporte</span><span class="cs" style="background:transparent;border:1px solid #3d5576;color:var(--m)">+3</span>
+        </div>
+        <div class="st" style="margin-top:2px">Telegram</div>
+        <div class="card" style="padding:12px 16px">
+          <div class="row"><span style="font-size:15px;display:flex;align-items:center;gap:8px"><svg width="18" height="18"><use href="#i-tg"/></svg>Código de vínculo</span><span class="tag">não vinculado</span></div>
+          <div class="big" style="font-size:40px;letter-spacing:.06em;margin:12px 0 8px;text-align:center">482 913</div>
+          <div class="m" style="font-size:13px;text-align:center">vale 10 min · mande <b style="color:var(--t)">/vincular 482913</b> ao bot</div>
+        </div>
+        <div class="card" style="padding:0 16px">
+          <div class="lr"><svg width="19" height="19" class="m"><use href="#i-moon"/></svg><span class="f">Tema</span><span class="m">Escuro</span><svg width="16" height="16" class="m"><use href="#i-next"/></svg></div>
+          <div class="lr"><svg width="19" height="19" class="m"><use href="#i-dl"/></svg><span class="f">Exportar dados</span><span class="m">CSV</span><svg width="16" height="16" class="m"><use href="#i-next"/></svg></div>
+        </div>
+      </div>
+      <div class="tab" data-on="4"></div></div><em>AJUSTES · VINCULANDO TELEGRAM</em></div>
+
+    <!-- 3. HISTÓRICO -->
+    <div class="tw"><div class="tel"><div class="sb"><span>9:41</span><span><i></i><i></i><i></i></span></div>
+      <div class="tela" style="gap:10px">
+        <div class="top"><div class="seta"><svg width="18" height="18"><use href="#i-back"/></svg></div><h1>Lançamentos</h1><div style="width:38px"></div></div>
+        <div style="height:46px;border-radius:14px;background:var(--c);display:flex;align-items:center;gap:10px;padding:0 14px;flex:none"><svg width="19" height="19" class="m"><use href="#i-search"/></svg><span class="m" style="font-size:15px">Buscar lançamento</span></div>
+        <div style="display:flex;gap:8px;flex:none">
+          <span class="chip on">Todos</span><span class="chip">Gastos</span><span class="chip">Receitas</span><span class="chip" style="gap:6px">Categoria<svg width="15" height="15"><use href="#i-down"/></svg></span>
+        </div>
+        <div>
+          <div class="row" style="padding:6px 2px 2px"><span class="st" style="margin:0">Hoje · sáb, 06 dez</span><span class="m" style="font-size:13px">− R$ 42,00</span></div>
+          <div class="li" style="padding:7px 0"><div class="ic"><svg><use href="#i-food"/></svg></div><div class="tx"><b>Almoço</b><span>Alimentação · áudio</span></div><div class="v">R$ 42,00</div></div>
+        </div>
+        <div>
+          <div class="row" style="padding:4px 2px 2px"><span class="st" style="margin:0">Ontem · sex, 05 dez</span><span class="m" style="font-size:13px">− R$ 2.042,27</span></div>
+          <div class="li" style="padding:7px 0"><div class="ic"><svg><use href="#i-food"/></svg></div><div class="tx"><b>Mercado Extra</b><span>Alimentação · foto</span></div><div class="v">R$ 218,37</div></div>
+          <div class="li" style="padding:7px 0"><div class="ic"><svg><use href="#i-car"/></svg></div><div class="tx"><b>Uber</b><span>Transporte · Telegram</span></div><div class="v">R$ 23,90</div></div>
+          <div class="li" style="padding:7px 0"><div class="ic"><svg><use href="#i-home"/></svg></div><div class="tx"><b>Aluguel</b><span>Casa · conta fixa</span></div><div class="v">R$ 1.800,00</div></div>
+        </div>
+        <div>
+          <div class="row" style="padding:4px 2px 2px"><span class="st" style="margin:0">Qui, 04 dez</span><span class="m" style="font-size:13px">+ R$ 1.162,20</span></div>
+          <div style="position:relative;height:56px;border-radius:12px;overflow:hidden;background:#C9373C">
+            <div style="position:absolute;right:0;top:0;bottom:0;width:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;font-weight:700"><svg width="20" height="20"><use href="#i-trash"/></svg>Apagar</div>
+            <div class="li" style="position:absolute;top:0;bottom:0;left:0;right:92px;padding:0 12px 0 0;background:var(--bg);border-radius:0 12px 12px 0"><div class="ic"><svg><use href="#i-heart"/></svg></div><div class="tx"><b>Farmácia</b><span>Saúde · texto</span></div><div class="v">R$ 37,80</div></div>
+          </div>
+          <div class="li" style="padding:7px 0"><div class="ic"><svg><use href="#i-brief"/></svg></div><div class="tx"><b>Freela design</b><span>Receita · Pix</span></div><div class="v">+ R$ 1.200,00</div></div>
+        </div>
+      </div>
+      <div class="tab" data-on="0"></div></div><em>HISTÓRICO · ARRASTAR PARA APAGAR</em></div>
+
+    <!-- 4. NOVO EMPRÉSTIMO -->
+    <div class="tw"><div class="tel"><div class="sb"><span>9:41</span><span><i></i><i></i><i></i></span></div>
+      <div class="tela full" style="gap:12px">
+        <div class="top"><h1>Novo empréstimo</h1><div class="seta"><svg width="18" height="18"><use href="#i-x"/></svg></div></div>
+        <div class="fld"><svg width="20" height="20" class="m"><use href="#i-user"/></svg><div class="k"><div class="lab">Pessoa</div><div>Lucas</div></div></div>
+        <div class="fld on"><div class="k"><div class="lab">Valor emprestado</div><div class="big" style="font-size:30px;margin-top:6px"><small>R$</small>1.000,00<span class="cur" style="height:26px;vertical-align:-2px"></span></div></div></div>
+        <div class="fld"><svg width="20" height="20" class="m"><use href="#i-cal"/></svg><div class="k"><div class="lab">Data</div><div>Hoje · 06/12/2026</div></div><svg class="pen"><use href="#i-edit"/></svg></div>
+        <div>
+          <div class="lab" style="margin:2px 2px 8px">Juros</div>
+          <div class="seg s3"><span>Sem juros</span><span>Simples</span><span class="on">Composto</span></div>
+        </div>
+        <div class="fld"><div class="k"><div class="lab">Taxa</div><div>2 <span class="m" style="font-weight:400">% ao mês</span></div></div>
+          <div style="display:flex;gap:8px"><span class="seta" style="background:var(--c2)"><svg width="18" height="18"><use href="#i-minus"/></svg></span><span class="seta" style="background:var(--c2)"><svg width="18" height="18"><use href="#i-plus"/></svg></span></div></div>
+        <div style="border:1px solid #3d5576;border-radius:16px;padding:14px 16px">
+          <div class="lab">Prévia</div>
+          <div style="font-size:15px;margin-top:4px">Em 6 meses: <b class="big" style="font-size:24px">R$ 1.126,16</b></div>
+          <div class="m" style="font-size:13px;margin-top:4px">R$ 126,16 de juros · 2% ao mês composto</div>
+        </div>
+        <div class="btn p" style="margin-top:auto">Salvar empréstimo</div>
+      </div>
+    </div><em>NOVO EMPRÉSTIMO</em></div>
+  </div>
+
+  <!-- LINHA 2 -->
+  <div class="tels">
+    <!-- 5. REGISTRAR PAGAMENTO (folha) -->
+    <div class="tw"><div class="tel"><div class="sb"><span>9:41</span><span><i></i><i></i><i></i></span></div>
+      <div class="tela" style="gap:12px">
+        <div class="top"><div class="seta"><svg width="18" height="18"><use href="#i-back"/></svg></div><h1>João</h1><div style="width:38px"></div></div>
+        <div style="padding:0 2px">
+          <div class="lab">Saldo hoje</div>
+          <div class="big" style="font-size:44px;margin:6px 0"><small>R$</small>876,39</div>
+          <div style="font-size:14px">+ R$ 17,18 de juros este mês</div>
+        </div>
+        <div class="card" style="height:160px"></div>
+      </div>
+      <div class="tab" data-on="3"></div>
+      <div style="position:absolute;inset:0;background:rgba(0,0,0,.66)"></div>
+      <div style="position:absolute;left:0;right:0;bottom:0;background:#0E2445;border-radius:28px 28px 0 0;padding:10px 18px 26px;display:flex;flex-direction:column;gap:13px;box-shadow:0 -10px 40px rgba(0,0,0,.5)">
+        <div style="width:44px;height:5px;border-radius:3px;background:#4a6489;margin:0 auto 4px"></div>
+        <div class="row"><div><div style="font-size:20px;font-weight:700">Registrar pagamento</div><div class="m" style="font-size:13px;margin-top:2px">João · saldo R$ 876,39</div></div><div class="seta" style="background:var(--c2)"><svg width="18" height="18"><use href="#i-x"/></svg></div></div>
+        <div class="fld on" style="background:var(--c2)"><div class="k"><div class="lab">Valor recebido</div><div class="big" style="font-size:34px;margin-top:6px"><small>R$</small>100,00<span class="cur" style="height:28px;vertical-align:-3px"></span></div></div></div>
+        <div style="display:flex;gap:8px">
+          <span class="chip" style="background:var(--c2)">Quitar R$ 876,39</span><span class="chip on">R$ 100,00</span>
+        </div>
+        <div class="fld" style="background:var(--c2)"><svg width="20" height="20" class="m"><use href="#i-cal"/></svg><div class="k"><div class="lab">Data</div><div>Hoje · 06/12/2026</div></div><svg class="pen"><use href="#i-edit"/></svg></div>
+        <div>
+          <div class="lab" style="margin:0 2px 8px">Forma</div>
+          <div class="seg" style="background:var(--c2)"><span class="on">Pix</span><span>Dinheiro</span></div>
+        </div>
+        <div class="btn p" style="margin-top:4px"><svg width="20" height="20"><use href="#i-check"/></svg>Confirmar</div>
+      </div>
+    </div><em>REGISTRAR PAGAMENTO · FOLHA</em></div>
+
+    <!-- 6. NOVA CONTA FIXA -->
+    <div class="tw"><div class="tel"><div class="sb"><span>9:41</span><span><i></i><i></i><i></i></span></div>
+      <div class="tela full" style="gap:12px">
+        <div class="top"><h1>Nova conta fixa</h1><div class="seta"><svg width="18" height="18"><use href="#i-x"/></svg></div></div>
+        <div class="fld"><div class="k"><div class="lab">Nome</div><div>Água</div></div></div>
+        <div class="fld on"><div class="k"><div class="lab">Valor estimado</div><div class="big" style="font-size:28px;margin-top:6px"><small>R$</small>92,50<span class="cur" style="height:24px;vertical-align:-2px"></span></div></div></div>
+        <div class="row" style="padding:2px 4px"><div><div style="font-size:15px;font-weight:600">Valor muda todo mês</div><div class="m" style="font-size:13px;margin-top:2px">o app pede o valor quando a conta chegar</div></div><div class="sw on"></div></div>
+        <div>
+          <div class="row" style="margin:2px 2px 8px"><span class="lab">Dia do vencimento</span><span style="font-size:13px">todo dia <b>20</b></span></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;background:var(--c);border-radius:14px;padding:6px;height:56px">
+            <span class="m" style="width:40px;text-align:center;font-size:15px">17</span><span class="m" style="width:40px;text-align:center;font-size:16px">18</span><span style="width:40px;text-align:center;font-size:17px">19</span>
+            <span style="width:56px;height:44px;border-radius:10px;background:var(--t);color:#0A0A0A;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800">20</span>
+            <span style="width:40px;text-align:center;font-size:17px">21</span><span class="m" style="width:40px;text-align:center;font-size:16px">22</span><span class="m" style="width:40px;text-align:center;font-size:15px">23</span>
+          </div>
+          <div class="m" style="font-size:13px;text-align:center;margin-top:6px">arraste · 1 a 31</div>
+        </div>
+        <div>
+          <div class="lab" style="margin:0 2px 8px">Categoria</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px"><span class="chip on">Casa</span><span class="chip">Saúde</span><span class="chip">Lazer</span><span class="chip">Outros</span></div>
+        </div>
+        <div class="fld"><svg width="20" height="20" class="m"><use href="#i-bell"/></svg><div class="k"><div class="lab">Avisar</div><div>3 dias antes</div></div>
+          <div style="display:flex;gap:8px"><span class="seta" style="background:var(--c2)"><svg width="18" height="18"><use href="#i-minus"/></svg></span><span class="seta" style="background:var(--c2)"><svg width="18" height="18"><use href="#i-plus"/></svg></span></div></div>
+        <div class="btn p" style="margin-top:auto">Salvar conta</div>
+      </div>
+    </div><em>NOVA CONTA FIXA</em></div>
+
+    <!-- 7. PENDENTES -->
+    <div class="tw"><div class="tel"><div class="sb"><span>9:41</span><span><i></i><i></i><i></i></span></div>
+      <div class="tela" style="gap:12px">
+        <div class="top"><div class="seta"><svg width="18" height="18"><use href="#i-back"/></svg></div><h1>Pendentes</h1><div style="width:38px"></div></div>
+        <div class="m" style="font-size:14px;padding:0 2px">Lançamentos que ainda não viraram registro.</div>
+        <!-- processando -->
+        <div class="card" style="display:flex;gap:14px;align-items:center">
+          <div class="ic" style="width:48px;height:48px;border-radius:14px"><svg width="24" height="24"><use href="#i-receipt"/></svg></div>
+          <div style="flex:1"><div style="font-size:16px;font-weight:700">Lendo a nota...</div><div class="m" style="font-size:13px;margin-top:2px">foto · enviada às 9:40</div></div>
+          <svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="none" stroke="#25446e" stroke-width="3"/><path d="M14 3a11 11 0 0 1 11 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+        </div>
+        <!-- erro (alerta da tela) -->
+        <div class="card" style="border-left:3px solid var(--y)">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div class="ic" style="width:48px;height:48px;border-radius:14px;background:var(--yb);color:var(--y)"><svg width="24" height="24"><use href="#i-alert"/></svg></div>
+            <div style="flex:1"><div style="font-size:16px;font-weight:700">Não entendi o áudio</div><div class="m" style="font-size:13px;margin-top:2px">áudio de 0:08 · 9:32 · muito ruído</div></div>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:12px;align-items:center">
+            <div class="btn" style="height:42px;flex:1;border:1.5px solid var(--t);font-size:15px;border-radius:12px"><svg width="18" height="18"><use href="#i-retry"/></svg>Tentar de novo</div>
+            <span class="lk" style="padding:0 10px">Apagar</span>
+          </div>
+        </div>
+        <!-- offline -->
+        <div class="card">
+          <div style="display:flex;gap:14px;align-items:center">
+            <div class="ic" style="width:48px;height:48px;border-radius:14px"><svg width="24" height="24"><use href="#i-cloudx"/></svg></div>
+            <div style="flex:1"><div style="font-size:16px;font-weight:700">Sem internet</div><div class="m" style="font-size:13px;margin-top:2px">2 lançamentos na fila, sobem quando conectar</div></div>
+          </div>
+          <div style="margin-top:10px;border-top:1px solid var(--l)">
+            <div class="lr" style="padding:10px 0"><svg width="17" height="17" class="m"><use href="#i-clock"/></svg><span class="f">Padaria <span class="m" style="font-size:13px">· texto</span></span><b>R$ 12,50</b></div>
+            <div class="lr" style="padding:10px 0"><svg width="17" height="17" class="m"><use href="#i-clock"/></svg><span class="f">Estacionamento <span class="m" style="font-size:13px">· áudio</span></span><b>R$ 15,00</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="tab" data-on="0"></div></div><em>PENDENTES · ESTADOS</em></div>
+
+    <!-- 8. VAZIO -->
+    <div class="tw"><div class="tel"><div class="sb"><span>9:41</span><span><i></i><i></i><i></i></span></div>
+      <div class="tela" style="gap:10px">
+        <div class="top">
+          <div class="seta"><svg width="18" height="18"><use href="#i-back"/></svg></div>
+          <h1>Dezembro 2026</h1>
+          <div class="seta" style="opacity:.35"><svg width="18" height="18"><use href="#i-next"/></svg></div>
+        </div>
+        <div style="padding:0 2px">
+          <div class="lab">Gasto em dezembro</div>
+          <div class="big m" style="font-size:44px;margin:5px 0 5px"><small>R$</small>0,00</div>
+        </div>
+        <div class="card" style="padding:12px 16px">
+          <div class="row" style="font-size:14px;margin-bottom:8px"><span>Orçamento <b>0%</b></span><span class="m" style="font-size:13px">de R$ 5.000,00</span></div>
+          <div class="bar"><i style="width:0%"></i></div>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:0 18px">
+          <div style="width:96px;height:96px;border-radius:30px;background:var(--c);display:flex;align-items:center;justify-content:center;color:var(--m)"><svg width="44" height="44"><use href="#i-receipt"/></svg></div>
+          <div style="font-size:21px;font-weight:700">Nenhum gasto em dezembro</div>
+          <div class="m" style="font-size:15px;line-height:1.45">Toque no <b style="color:var(--t)">+</b> ou mande <b style="color:var(--t)">“almoço 42”</b> para o bot no Telegram.</div>
+          <div style="display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:20px;border:1px solid #3d5576;font-size:14px;margin-top:4px"><svg width="17" height="17"><use href="#i-tg"/></svg>Abrir o bot</div>
+        </div>
+        <svg width="60" height="70" viewBox="0 0 60 70" style="align-self:center;margin:-4px 0 6px" fill="none" stroke="#A9B4C6" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 6"><path d="M30 4v56"/><path d="M22 52l8 10 8-10" stroke-dasharray="0"/></svg>
+      </div>
+      <div class="tab" data-on="0"></div></div><em>INÍCIO · PRIMEIRO USO</em></div>
+  </div>
+</section>
+
+<script>
+var itens=[['i-home','Início'],['i-cal','Contas'],null,['i-hand','Empréstimos'],['i-gear','Ajustes']];
+document.querySelectorAll('.tab').forEach(function(t){
+  var on=+t.dataset.on,h='';
+  itens.forEach(function(it,i){
+    if(!it){h+='<div><div class="mais" style="display:flex"><svg><use href="#i-plus"/></svg></div></div>';return;}
+    h+='<div class="'+(i===on?'on':'')+'"><svg><use href="#'+it[0]+'"/></svg>'+it[1]+'</div>';
+  });
+  t.innerHTML=h;
+});
+</script>
+</body></html>

@@ -1,0 +1,5 @@
+firebase-admin==7.7.0
+python-telegram-bot==21.9
+python-dotenv==1.0.1
+# Transcrição de áudio local (sem custo por minuto). Sem ela, áudio volta com erro "não consegui transcrever".
+faster-whisper==1.1.0

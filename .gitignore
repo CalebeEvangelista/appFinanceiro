@@ -1,0 +1,11 @@
+# segredos: nunca versionar
+android/assinatura/
+servidor/.env
+servidor/segredos/
+*.jks
+*.keystore
+*-firebase-adminsdk-*.json
+# gerados
+*.apk
+__pycache__/
+node_modules/
