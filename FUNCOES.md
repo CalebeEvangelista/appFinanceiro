@@ -92,5 +92,12 @@ Três frentes que usam os mesmos dados (Firestore `usuarios/{uid}/...`, dinheiro
 - **Resumo mensal com IA** (Início > "Resumo do mês com IA", `/resumo` no Telegram, automático todo dia 1): 4 lentes (economia, patrimônio, padrões, cética) + síntese num parecer com nota, onde economizar, quanto guardar, alertas e meta do próximo mês. Números calculados pelo app; a IA só interpreta.
 - **Versão PC** (janela ≥ 1100px): menu lateral, painel com 6 indicadores e 4 gráficos (12 meses, acumulado x orçamento, categorias, forma de pagamento), tabela de lançamentos com filtros, ordenação, lote e CSV, relatórios (categoria x 6 meses, gastos que se repetem).
 
-## Ainda não existe (sugestões dos juízes, aguardando o ok do Calebe)
-- Patrimônio (contas, saldos, foto mensal), tipo transferência, pessoal x empresa, cartão de crédito com fatura, orçamento por categoria, receitas recorrentes, backup completo.
+## 14. Novidades de 09/12/2026
+- Transferências, filtro pessoal/empresa/tudo e totais sem dupla contagem.
+- Patrimônio com metas, histórico de saldo, previsão e projeção mensal.
+- Backup JSON restaurável, limites por categoria e avisos de uso.
+- Cartões com fechamento, vencimento, faturas e pagamento por transferência.
+- Validação real de datas, gravação com retorno e proteção contra pagamento duplicado.
+
+## Estado das novidades
+- Os itens novos são descritos na seção 14 e estão disponíveis no código do app.

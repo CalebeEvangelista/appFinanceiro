@@ -110,7 +110,7 @@ def apagar_anexo(entrada_ref):
 
 
 # ---------- lançamentos ----------
-TIPOS, FORMAS = {"despesa", "receita"}, {"pix", "cartao", "debito", "dinheiro", "boleto", None}
+TIPOS, FORMAS = {"despesa", "receita", "transferencia"}, {"pix", "cartao", "debito", "dinheiro", "boleto", None}
 DATA_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -123,11 +123,24 @@ def validar_lancamento(d, categorias_ids):
         raise ValueError("valor inválido")
     if not isinstance(d.get("data"), str) or not DATA_RE.match(d["data"]):
         raise ValueError("data inválida")
-    dt.date.fromisoformat(d["data"])
+    try:
+        dt.date.fromisoformat(d["data"])
+    except ValueError as erro:
+        raise ValueError("data inválida") from erro
     limpo = {"tipo": d["tipo"], "valor": valor, "data": d["data"],
              "descricao": str(d.get("descricao") or "")[:200] or ("Receita" if d["tipo"] == "receita" else "Gasto"),
              "categoria": d.get("categoria") if d.get("categoria") in categorias_ids else "outros",
              "forma": d.get("forma") if d.get("forma") in FORMAS else None}
+    if d.get("ambito") in ("pessoal", "empresa"):
+        limpo["ambito"] = d["ambito"]
+    if d["tipo"] == "transferencia":
+        for campo in ("de", "para"):
+            if isinstance(d.get(campo), str) and d[campo]:
+                limpo[campo] = d[campo][:128]
+    if d.get("forma") == "cartao" and isinstance(d.get("cartaoId"), str) and d["cartaoId"]:
+        limpo["cartaoId"] = d["cartaoId"][:128]
+    if d["tipo"] == "transferencia" and d.get("subtipo") in {"reserva", "investimento", "fatura", "emprestimo", "entre_contas", "outro"}:
+        limpo["subtipo"] = d["subtipo"]
     if d.get("origem"):
         limpo["origem"] = str(d["origem"])[:40]
     return limpo

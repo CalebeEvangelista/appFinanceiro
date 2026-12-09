@@ -167,7 +167,10 @@ test('avisos juntam contas, parcelas e agenda na janela de aviso', () => {
     ['agenda', 'Salário', 'atrasado', -30],
     ['parcela', 'Parcela 1/3 · Ana', 'atrasado', -7],
     ['agenda', 'Salário', 'hoje', 0],
-    ['conta', 'Luz', 'logo', 2]
+    ['conta', 'Luz', 'logo', 2],
+    ['conta', 'Água', 'atrasado', -33],
+    ['conta', 'Luz', 'atrasado', -28],
+    ['conta', 'Internet', 'atrasado', -13]
   ]);
 });
 
@@ -175,4 +178,83 @@ test('conta de valor variável: total usa o valor pago', () => {
   const r = F.resumoDoMes({ mes: '2026-12', dataHoje: '2026-12-20',
     contas: [{ nome: 'Luz', valor: 18000, valorVariavel: true, diaVencimento: 9, inicio: '2026-01', pagos: { '2026-12': { valor: 21000 } } }] });
   assert.deepStrictEqual([r.contas.total, r.contas.pago], [21000, 21000]);
+});
+
+test('dataValida aceita apenas dias reais do calendário', () => {
+  assert.strictEqual(F.dataValida('2026-02-28'), true);
+  assert.strictEqual(F.dataValida('2026-02-31'), false);
+  assert.strictEqual(F.dataValida('2026-13-01'), false);
+});
+
+test('transferências não entram em totais nem projeção de gasto', () => {
+  const lancamentos = [
+    { tipo: 'despesa', valor: 10000, data: '2026-12-01' },
+    { tipo: 'transferencia', valor: 90000, data: '2026-12-02' },
+    { tipo: 'receita', valor: 30000, data: '2026-12-03' }
+  ];
+  const r = F.resumoDoMes({ lancamentos, mes: '2026-12', dataHoje: '2026-12-10' });
+  assert.deepStrictEqual([r.gasto, r.recebido, r.saldo], [10000, 30000, 20000]);
+  const p = F.projecaoMes({ lancamentos, dataHoje: '2026-12-10', mes: '2026-12' });
+  assert.strictEqual(p.realizado, 10000);
+  assert.ok(p.projetado < 90000);
+});
+
+test('projeção mistura o ritmo do mês com o histórico, pesando pelo que já passou do mês', () => {
+  const nov = Array.from({ length: 30 }, (_, i) => ({ tipo: 'despesa', valor: 1000, data: '2026-11-' + String(i + 1).padStart(2, '0') }));
+  // dia 3 sem gastos: quase todo o peso no histórico (1000/dia)
+  const p = F.projecaoMes({ lancamentos: nov, dataHoje: '2026-12-03', mes: '2026-12' });
+  assert.strictEqual(Math.round(p.ritmo), Math.round(28 / 31 * 1000));
+  // dia 28 gastando 3000/dia: o mês pesa mais, mas o histórico ainda segura a projeção
+  const dez = Array.from({ length: 28 }, (_, i) => ({ tipo: 'despesa', valor: 3000, data: '2026-12-' + String(i + 1).padStart(2, '0') }));
+  const q = F.projecaoMes({ lancamentos: nov.concat(dez), dataHoje: '2026-12-28', mes: '2026-12' });
+  assert.ok(q.ritmo < 3000 && q.ritmo > 2500);
+  assert.strictEqual(q.realizado, 84000);
+});
+
+test('patrimônio calcula ativos, dívidas e saldo de empréstimo a receber', () => {
+  const p = F.patrimonio({ contas: [{ tipo: 'banco', saldo: 50000 }, { tipo: 'divida', saldo: 10000 }],
+    emprestimos: [{ valor: 20000, data: '2026-01-01', juros: { tipo: 'nenhum' }, status: 'aberto' }], dataHoje: '2026-01-01' });
+  assert.deepStrictEqual([p.ativos, p.dividas, p.aReceber, p.liquido], [50000, 10000, 20000, 60000]);
+});
+
+test('fatura respeita fechamento, vencimento e dia 31 em mês curto', () => {
+  const cartao = { id: 'c1', nome: 'Cartão', fechamentoDia: 31, vencimentoDia: 5, limite: 100000 };
+  assert.strictEqual(F.faturaRef(cartao, '2027-02-28'), '2027-02');
+  const fs = F.faturas({ cartoes: [cartao], dataHoje: '2027-03-01', lancamentos: [
+    { id: 'a', tipo: 'despesa', forma: 'cartao', cartaoId: 'c1', valor: 2500, data: '2027-02-28' }
+  ] });
+  assert.strictEqual(fs[0].fechada.vencimento, '2027-03-05');
+  assert.strictEqual(fs[0].fechada.total, 2500);
+  const antesVencimento = { id: 'c2', nome: 'Outro', fechamentoDia: 10, vencimentoDia: 5 };
+  const compra = [{ id: 'b', tipo: 'despesa', forma: 'cartao', cartaoId: 'c2', valor: 300, data: '2027-02-08' }];
+  const f2 = F.faturas({ cartoes: [antesVencimento], lancamentos: compra, dataHoje: '2027-02-11' })[0];
+  assert.strictEqual(f2.fechada.vencimento, '2027-03-05');
+});
+
+test('previsão soma receita futura e desconta contas e agenda a pagar', () => {
+  const r = F.previsaoMes({ dataHoje: '2026-12-08', lancamentos: [{ tipo: 'receita', valor: 100000, data: '2026-12-01' }],
+    contas: [{ id: 'l', nome: 'Luz', valor: 10000, diaVencimento: 20, inicio: '2026-01', pagos: {} }],
+    agenda: [{ id: 'sal', titulo: 'Salário', tipo: 'receber', valor: 50000, data: '2026-12-15', repetir: 'nao', ativa: true },
+      { id: 'ipva', titulo: 'IPVA', tipo: 'pagar', valor: 20000, data: '2026-12-20', repetir: 'nao', ativa: true }] });
+  assert.deepStrictEqual([r.realizado, r.receber, r.pagar, r.saldo], [100000, 50000, 30000, 120000]);
+});
+
+test('avisa orçamento a partir de 80% e conta fixa não paga no mês anterior', () => {
+  const a = F.avisos({ dataHoje: '2026-12-08',
+    contas: [{ id: 'antes', nome: 'Luz', valor: 5000, diaVencimento: 2, inicio: '2026-01', pagos: {} },
+      { id: 'nova', nome: 'Nova', valor: 1000, diaVencimento: 2, inicio: '2026-12', pagos: {} }],
+    lancamentos: [{ tipo: 'despesa', valor: 8500, data: '2026-12-05', categoria: 'mercado' }],
+    categorias: [{ id: 'mercado', nome: 'Mercado', orcamento: 10000 }] });
+  assert.ok(a.some((x) => x.tipo === 'conta' && x.id === 'antes' && x.atrasadaMesAnterior));
+  assert.ok(!a.some((x) => x.tipo === 'conta' && x.id === 'nova' && x.atrasadaMesAnterior));
+  assert.ok(a.some((x) => x.tipo === 'orcamento' && x.titulo === 'Mercado: 85% do limite' && x.nivel === 'logo'));
+});
+
+test('fatura fechada antes do cadastro do cartão não vira atraso', () => {
+  const c = { id: 'nu', fechamentoDia: 10, vencimentoDia: 17, limite: 100000, desde: '2026-12-09' };
+  const ls = [{ tipo: 'despesa', forma: 'cartao', valor: 5000, data: '2026-11-05' }, { tipo: 'despesa', forma: 'cartao', valor: 2000, data: '2026-12-05' }];
+  const [f] = F.faturas({ cartoes: [c], lancamentos: ls, dataHoje: '2026-12-09' });
+  assert.strictEqual(f.fechada, null);
+  assert.strictEqual(f.aberta.total, 2000);
+  assert.strictEqual(f.emAberto, 2000);
 });

@@ -20,7 +20,8 @@ def resumo(uid, hoje=None):
     hoje = hoje or _hoje(); mes = hoje[:7]
     u = banco.usuario(uid)
     desde = calculo.chamar("somarMeses", mes, -1) + "-01"
-    lanc = [d.to_dict() for d in u.collection("lancamentos").where(filter=FieldFilter("data", ">=", desde)).get()]
+    lanc = [dict(d.to_dict(), id=d.id) for d in u.collection("lancamentos").where(filter=FieldFilter("data", ">=", desde)).get()
+            if d.to_dict().get("tipo") != "transferencia"]
     contas = [d.to_dict() for d in u.collection("contasFixas").get()]
     emps = [d.to_dict() for d in u.collection("emprestimos").where(filter=FieldFilter("status", "==", "aberto")).get()]
     perfil = u.get().to_dict() or {}

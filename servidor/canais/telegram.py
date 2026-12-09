@@ -79,19 +79,24 @@ class CanalTelegram(Canal):
     @staticmethod
     def _cartao(r, cats):
         nomes = {c["id"]: c.get("nome", c["id"]) for c in cats}
-        tipo = "Receita" if r.get("tipo") == "receita" else "Gasto"
+        tipo = {"receita": "Receita", "transferencia": "↔ Transferência"}.get(r.get("tipo"), "Gasto")
+        categoria = nomes.get(r.get("categoria"), r.get("categoria"))
+        detalhe = r.get("subtipo") if r.get("tipo") == "transferencia" else categoria
         linhas = [f"{tipo}: <b>{_e(calculo.formatar(r['valor']))}</b>",
-                  f"{_e(r.get('descricao') or '-')} · {_e(nomes.get(r.get('categoria'), r.get('categoria')))}",
+                  f"{_e(r.get('descricao') or '-')}" + (f" · {_e(detalhe)}" if detalhe else ""),
                   _e(r.get("data")) + (f" · {_e(r['forma'])}" if r.get("forma") else "")]
+        if r.get("ambito"):
+            linhas.append("Âmbito: " + ("Empresa" if r["ambito"] == "empresa" else "Pessoal"))
         return "\n".join(linhas)
 
     @staticmethod
     def _botoes(entrada_id, cats, categoria_atual):
-        chips = [InlineKeyboardButton(("• " if c["id"] == categoria_atual else "") + c.get("nome", c["id"]),
-                                      callback_data=f"cat:{entrada_id}:{c['id']}") for c in cats[:6]]
-        return InlineKeyboardMarkup([chips[:3], chips[3:6],
-                                     [InlineKeyboardButton("✓ Confirmar", callback_data=f"ok:{entrada_id}"),
-                                      InlineKeyboardButton("Descartar", callback_data=f"nao:{entrada_id}")]])
+        chips = ([InlineKeyboardButton(("• " if c["id"] == categoria_atual else "") + c.get("nome", c["id"]),
+                                       callback_data=f"cat:{entrada_id}:{c['id']}") for c in cats[:6]]
+                 if categoria_atual is not None else [])
+        acoes = [InlineKeyboardButton("✓ Confirmar", callback_data=f"ok:{entrada_id}"),
+                 InlineKeyboardButton("Descartar", callback_data=f"nao:{entrada_id}")]
+        return InlineKeyboardMarkup(([chips[:3], chips[3:6]] if chips else []) + [acoes])
 
     # ---------- comandos ----------
     async def ajuda(self, update, ctx):

@@ -31,6 +31,16 @@ def _docs(ref):
     return [dict(d.to_dict(), id=d.id) for d in ref.get()]
 
 
+def _cartoes(ref):
+    """Cartões com 'desde' (data do cadastro): fatura que fechou antes disso não vira cobrança atrasada."""
+    lista = _docs(ref)
+    for c in lista:
+        if not c.get("desde"):
+            criado = c.get("criadoEm")
+            c["desde"] = criado.strftime("%Y-%m-%d") if hasattr(criado, "strftime") else dt.date.today().isoformat()
+    return lista
+
+
 def _carregar(uid, desde):
     u = banco.usuario(uid)
     return {
@@ -38,6 +48,9 @@ def _carregar(uid, desde):
         "contas": _docs(u.collection("contasFixas")),
         "emps": _docs(u.collection("emprestimos")),
         "agenda": _docs(u.collection("agenda")),
+        "patrimonio": _docs(u.collection("patrimonio")),
+        "patrimonioHist": _docs(u.collection("patrimonioHist").where(filter=FieldFilter("mes", ">=", desde[:7]))),
+        "cartoes": _cartoes(u.collection("cartoes")),
         "perfil": u.get().to_dict() or {},
         "cats": {c["id"]: c.get("nome", c["id"]) for c in banco.categorias(uid)},
     }
@@ -45,8 +58,8 @@ def _carregar(uid, desde):
 
 # ---------- números ----------
 def numeros_do_mes(lanc, mes, cats):
-    do_mes = [l for l in lanc if (l.get("data") or "")[:7] == mes]
-    gasto = sum(l.get("valor", 0) for l in do_mes if l.get("tipo") != "receita")
+    do_mes = [l for l in lanc if (l.get("data") or "")[:7] == mes and l.get("tipo") != "transferencia"]
+    gasto = sum(l.get("valor", 0) for l in do_mes if l.get("tipo") == "despesa")
     receita = sum(l.get("valor", 0) for l in do_mes if l.get("tipo") == "receita")
     por_cat = defaultdict(int)
     por_forma = defaultdict(int)
@@ -59,6 +72,12 @@ def numeros_do_mes(lanc, mes, cats):
         chave = (l.get("descricao") or "-").strip().lower()[:40]
         por_desc[chave][0] += l.get("valor", 0)
         por_desc[chave][1] += 1
+    por_ambito = {}
+    for ambito in ("pessoal", "empresa"):
+        lista = [l for l in do_mes if l.get("ambito", "pessoal") == ambito]
+        g = sum(l.get("valor", 0) for l in lista if l.get("tipo") == "despesa")
+        r = sum(l.get("valor", 0) for l in lista if l.get("tipo") == "receita")
+        por_ambito[ambito] = {"gasto": g, "receita": r, "sobra": r - g}
     return {
         "mes": mes, "gasto": gasto, "receita": receita, "sobra": receita - gasto,
         "taxaPoupanca": round((receita - gasto) / receita, 3) if receita else None,
@@ -66,7 +85,69 @@ def numeros_do_mes(lanc, mes, cats):
         "categorias": sorted(([k, v] for k, v in por_cat.items()), key=lambda x: -x[1]),
         "formas": sorted(([k, v] for k, v in por_forma.items()), key=lambda x: -x[1]),
         "maiores": sorted(([k, v[0], v[1]] for k, v in por_desc.items()), key=lambda x: -x[1])[:12],
+        "porAmbito": por_ambito,
     }
+
+
+def _reais(valor):
+    return round((valor or 0) / 100, 2)
+
+
+def _reais_recursivo(dados):
+    """Converte valores monetários conhecidos de centavos para reais em resultados do financas.js."""
+    monetarios = {"ativos", "dividas", "aReceber", "liquido", "saldo", "saldoPrevisto", "valor", "total", "limite",
+                  "aberta", "fechada", "fatura", "uso", "receita", "recebido", "gasto", "despesa", "aPagar",
+                  "realizado", "ritmo", "projecao", "minimo", "maximo"}
+    if isinstance(dados, dict):
+        return {k: (_reais(v) if k in monetarios and isinstance(v, (int, float)) else
+                    {tipo: _reais(saldo) if isinstance(saldo, (int, float)) else _reais_recursivo(saldo)
+                     for tipo, saldo in v.items()} if k == "porTipo" and isinstance(v, dict) else
+                    _reais_recursivo(v) if isinstance(v, (dict, list)) else v)
+                for k, v in dados.items()}
+    if isinstance(dados, list):
+        return [_reais_recursivo(v) for v in dados]
+    return dados
+
+
+def _patrimonio_atual(contas, emprestimos, hoje):
+    ativos = sum(c.get("saldo", 0) for c in contas if c.get("tipo") != "divida")
+    dividas = sum(c.get("saldo", 0) for c in contas if c.get("tipo") == "divida")
+    por_tipo = defaultdict(int)
+    for conta in contas:
+        por_tipo[conta.get("tipo") or "outro"] += conta.get("saldo", 0)
+    a_receber = sum(calculo.chamar("situacaoEmprestimo", e, hoje).get("saldo", 0) for e in emprestimos
+                    if (e.get("status") or "aberto") not in ("quitado", "perdido"))
+    return {"ativos": _reais(ativos), "dividas": _reais(dividas), "aReceber": _reais(a_receber),
+            "liquido": _reais(ativos - dividas + a_receber), "porTipo": {k: _reais(v) for k, v in por_tipo.items()}}
+
+
+def _faturas_fallback(cartoes, lanc, hoje):
+    """Resumo simples caso a versão local de financas.js ainda não tenha faturas()."""
+    out = []
+    mes = hoje[:7]
+    for cartao in cartoes:
+        fechamento = int(cartao.get("fechamentoDia", 31))
+        vencimento = int(cartao.get("vencimentoDia", 1))
+        por_ref = defaultdict(int)
+        for lancamento in lanc:
+            data = lancamento.get("data") or ""
+            if lancamento.get("tipo") != "despesa" or lancamento.get("forma") != "cartao" or lancamento.get("cartaoId") != cartao.get("id"):
+                continue
+            ref = data[:7] if int(data[8:10]) <= fechamento else calculo.chamar("somarMeses", data[:7], 1)
+            por_ref[ref] += lancamento.get("valor", 0)
+        pagas = cartao.get("pagas") or {}
+        minimo = calculo.chamar("somarMeses", mes, -1)
+        maximo = calculo.chamar("somarMeses", mes, 1)
+        for ref, total in sorted(por_ref.items()):
+            if ref < minimo or ref > maximo or not total or ref in pagas:
+                continue
+            dia_fechamento = min(fechamento, calculo.chamar("diasNoMes", ref))
+            fechou = ref < mes or ref == mes and int(hoje[8:10]) >= dia_fechamento
+            mes_vencimento = ref if vencimento > fechamento else calculo.chamar("somarMeses", ref, 1)
+            dia_vencimento = min(vencimento, calculo.chamar("diasNoMes", mes_vencimento))
+            out.append({"cartao": cartao.get("nome"), "referencia": ref, "total": _reais(total),
+                        "vence": f"{mes_vencimento}-{dia_vencimento:02d}", "status": "fechada" if fechou else "aberta"})
+    return out
 
 
 def retrato(uid, hoje=None, meses=6):
@@ -76,25 +157,68 @@ def retrato(uid, hoje=None, meses=6):
     lista_meses = calculo.varias([("somarMeses", (mes, -k)) for k in range(meses - 1, -1, -1)])
     d = _carregar(uid, lista_meses[0] + "-01")
     d["lanc"] = [l for l in d["lanc"] if (l.get("data") or "") <= hoje]   # mês fechado: nada depois da data de referência
+    d["patrimonioHist"] = [h for h in d["patrimonioHist"] if h.get("mes") in lista_meses]
     hist = [numeros_do_mes(d["lanc"], m, d["cats"]) for m in lista_meses]
     emps_abertos = [e for e in d["emps"] if (e.get("status") or "aberto") == "aberto"]
+    avisos_dados = {"contas": d["contas"], "emprestimos": d["emps"], "agenda": d["agenda"], "dataHoje": hoje,
+                    "cartoes": d["cartoes"], "lancamentos": d["lanc"], "categorias": d["cats"]}
     res = calculo.varias([("contasDoMes", (d["contas"], mes, hoje)),
-                          ("avisos", ({"contas": d["contas"], "emprestimos": d["emps"], "agenda": d["agenda"], "dataHoje": hoje},))]
+                          ("avisos", (avisos_dados,))]
                          + [("situacaoEmprestimo", (e, hoje)) for e in emps_abertos])
     contas, avs, sits = res[0], res[1], res[2:]
+    somas_ambito = {}
+    for ambito in ("pessoal", "empresa"):
+        ls = [l for l in d["lanc"] if (l.get("data") or "")[:7] == mes and l.get("tipo") != "transferencia"
+              and l.get("ambito", "pessoal") == ambito]
+        gasto_a = sum(l.get("valor", 0) for l in ls if l.get("tipo") == "despesa")
+        receita_a = sum(l.get("valor", 0) for l in ls if l.get("tipo") == "receita")
+        somas_ambito[ambito] = {"gasto": _r(gasto_a), "receita": _r(receita_a), "sobra": _r(receita_a - gasto_a)}
+    try:
+        patrimonio = _reais_recursivo(calculo.chamar("patrimonio", {"contas": d["patrimonio"], "emprestimos": d["emps"], "dataHoje": hoje}))
+    except Exception:  # financas.js anterior ainda não exporta patrimônio()
+        patrimonio = _patrimonio_atual(d["patrimonio"], d["emps"], hoje)
+    try:
+        faturas = _reais_recursivo(calculo.chamar("faturas", {"cartoes": d["cartoes"], "lancamentos": d["lanc"], "dataHoje": hoje}))
+    except Exception:  # financas.js anterior ainda não exporta faturas()
+        faturas = _faturas_fallback(d["cartoes"], d["lanc"], hoje)
+    previsao = None
+    projecao = None
+    dados_mes = {"lancamentos": d["lanc"], "contas": d["contas"], "emprestimos": d["emps"], "agenda": d["agenda"],
+                 "cartoes": d["cartoes"], "dataHoje": hoje}
+    try:
+        previsao = _reais_recursivo(calculo.chamar("previsaoMes", dados_mes))
+    except Exception:  # opcional até o cálculo chegar a www/financas.js
+        pass
+    try:
+        projecao = _reais_recursivo(calculo.chamar("projecaoMes", dados_mes))
+    except Exception:  # opcional até o cálculo chegar a www/financas.js
+        pass
     return {
         "hoje": hoje,
+        "totaisPorAmbito": somas_ambito,
         "orcamentoMensal": _r(d["perfil"].get("orcamentoMensal", 0)),
         "meses": [{"mes": h["mes"], "gasto": _r(h["gasto"]), "receita": _r(h["receita"]), "sobra": _r(h["sobra"]),
                    "taxaPoupanca": h["taxaPoupanca"], "lancamentos": h["lancamentos"],
                    "categorias": [[c, _r(v)] for c, v in h["categorias"][:8]],
                    "formas": [[f, _r(v)] for f, v in h["formas"]],
-                   "maiores": [[n, _r(v), q] for n, v, q in h["maiores"][:8]]} for h in hist],
+                   "maiores": [[n, _r(v), q] for n, v, q in h["maiores"][:8]],
+                   "totaisPorAmbito": {a: {k: _r(v) for k, v in dados.items()} for a, dados in h["porAmbito"].items()}} for h in hist],
         "contasFixas": [{"nome": c["conta"].get("nome"), "valor": _r(c["conta"].get("valor")), "vence": c["vencimento"],
                          "status": c["status"]} for c in contas],
         "aReceber": [{"pessoa": (e.get("pessoa") or "?").split()[0], "saldo": _r(s["saldo"]),
                       "emprestou": _r(e.get("valor"))} for e, s in zip(emps_abertos, sits)],
-        "avisos": [{"titulo": a["titulo"], "valor": _r(a["valor"]), "data": a["data"], "nivel": a["nivel"]} for a in avs],
+        "patrimonio": patrimonio,
+        "patrimonioHistorico": [{"mes": h.get("mes"), "ativos": _r(h.get("ativos")), "dividas": _r(h.get("dividas")),
+                                 "aReceber": _r(h.get("aReceber")), "liquido": _r(h.get("liquido")),
+                                 "contas": {k: _r(v) for k, v in (h.get("contas") or {}).items()}}
+                                for h in sorted(d["patrimonioHist"], key=lambda x: x.get("mes", ""))],
+        "cartoes": [{"nome": c.get("nome"), "limite": _r(c.get("limite")), "ativo": c.get("ativo", True)} for c in d["cartoes"]],
+        "faturas": faturas,
+        **({"previsaoMes": previsao} if previsao is not None else {}),
+        **({"projecaoMes": projecao} if projecao is not None else {}),
+        "notaPatrimonio": "Saldos e contas de patrimônio são informados manualmente pelo usuário.",
+        "avisos": [{"titulo": a.get("titulo") or a.get("texto") or "Aviso", "valor": _r(a.get("valor", 0)),
+                    "data": a.get("data"), "nivel": a.get("nivel")} for a in avs],
     }
 
 
@@ -104,19 +228,22 @@ def avisos_do_dia(uid, hoje=None):
     hoje = hoje or _hoje()
     u = banco.usuario(uid)
     avs = calculo.chamar("avisos", {"contas": _docs(u.collection("contasFixas")), "emprestimos": _docs(u.collection("emprestimos")),
-                                     "agenda": _docs(u.collection("agenda")), "dataHoje": hoje})
+                                     "agenda": _docs(u.collection("agenda")), "cartoes": _cartoes(u.collection("cartoes")),
+                                     "lancamentos": _docs(u.collection("lancamentos")),
+                                     "categorias": _docs(u.collection("categorias")), "dataHoje": hoje})
     if not avs:
         return ""
 
     def quando(a):
-        if a["dias"] < 0:
-            return f"atrasado {-a['dias']}d"
-        return "hoje" if a["dias"] == 0 else "amanhã" if a["dias"] == 1 else f"em {a['dias']} dias"
-    sinal = {"pagar": "💸", "receber": "💰", "lembrete": "📌"}
-    linhas = [f"{sinal[a['sentido']]} {a['titulo']}" + (f" · {calculo.formatar(a['valor'])}" if a["valor"] else "") + f" · {quando(a)}"
+        dias = a.get("dias", 0)
+        if dias < 0:
+            return f"atrasado {-dias}d"
+        return "hoje" if dias == 0 else "amanhã" if dias == 1 else f"em {dias} dias"
+    sinal = {"pagar": "💸", "receber": "💰", "lembrete": "📌", "fatura": "💳", "orcamento": "📊"}
+    linhas = [f"{sinal.get(a.get('sentido'), '📌')} {a.get('titulo') or a.get('texto') or 'Aviso'}" + (f" · {calculo.formatar(a.get('valor', 0))}" if a.get("valor") else "") + f" · {quando(a)}"
               for a in avs[:12]]
-    pagar = sum(a["valor"] for a in avs if a["sentido"] == "pagar")
-    receber = sum(a["valor"] for a in avs if a["sentido"] == "receber")
+    pagar = sum(a.get("valor", 0) for a in avs if a.get("sentido") == "pagar" or a.get("tipo") == "fatura")
+    receber = sum(a.get("valor", 0) for a in avs if a.get("sentido") == "receber")
     rodape = " · ".join(x for x in ((f"pagar {calculo.formatar(pagar)}" if pagar else ""),
                                     (f"receber {calculo.formatar(receber)}" if receber else "")) if x)
     return "Bom dia, Calebe. Na agenda do dinheiro:\n" + "\n".join(linhas) + (f"\n\nTotal: {rodape}" if rodape else "")
@@ -125,13 +252,15 @@ def avisos_do_dia(uid, hoje=None):
 # ---------- pergunta livre ----------
 REGRAS = ("Responda em português do Brasil, direto, como um assessor financeiro pessoal do Calebe (dono de negócio). "
           "Use SÓ os dados abaixo (valores em reais); se faltar dado, diga o que falta. Cite números. "
+          "Saldos de patrimônio são informados manualmente pelo usuário. "
           "Sem recomendar ativo, banco ou produto financeiro específico. Texto simples para Telegram, sem markdown pesado, "
           "no máximo 12 linhas.")
 
 
 def responder(uid, pergunta, hoje=None):
     dados = retrato(uid, hoje)
-    pedido = f"{REGRAS}\n\nDADOS (JSON):\n{json.dumps(dados, ensure_ascii=False)}\n\nPERGUNTA DO CALEBE: {pergunta.strip()[:500]}"
+    pergunta = ia.mascarar(pergunta.strip()[:500])
+    pedido = f"{REGRAS}\n\nDADOS (JSON):\n{json.dumps(dados, ensure_ascii=False)}\n\nPERGUNTA DO CALEBE: {pergunta}"
     return ia.ia().pedir_texto(pedido, modelo=config.MODELOS["analise"])
 
 
@@ -139,8 +268,9 @@ def responder(uid, pergunta, hoje=None):
 LENTES = {
     "economia": "Lente ECONOMIA: ache os 3 a 5 cortes mais concretos (categoria, descrição repetida, forma de pagamento), "
                 "com quanto dá para economizar por mês em cada um. Nada genérico tipo 'gaste menos'.",
-    "patrimonio": "Lente PATRIMÔNIO: com a sobra real dos últimos meses, quanto separar por mês, reserva de emergência "
-                  "(alvo em meses de gasto), ritmo para chegar lá e o que cobrar de quem deve. Sem citar produto ou ativo específico.",
+    "patrimonio": "Lente PATRIMÔNIO: considere ativos, dívidas, valores a receber, faturas e saldos informados manualmente. "
+                  "Com a sobra real dos últimos meses, quanto separar por mês, reserva de emergência (alvo em meses de gasto), "
+                  "ritmo para chegar lá e o que cobrar de quem deve. Sem citar produto ou ativo específico.",
     "padroes": "Lente PADRÕES: compare o mês com a média dos anteriores; aponte desvios, gastos que cresceram, "
                "formas de pagamento problemáticas e contas fixas que pesam.",
     "cetico": "Lente CÉTICA: desconfie dos números (lançamentos faltando, receita não registrada, categoria 'outros' grande). "

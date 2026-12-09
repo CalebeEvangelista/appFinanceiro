@@ -22,8 +22,8 @@ service cloud.firestore {
     function so(campos) { return dados().keys().hasOnly(campos); }
     function mudou() { return dados().diff(resource.data).affectedKeys(); }
     function centavos(v) { return v is int && v >= 0 && v <= 100000000000; }   // até R$ 1 bilhão
-    function data(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
-    function mes(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}$'); }
+    function data(v) { return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'); }
+    function mes(v) { return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])$'); }
     function texto(v, max) { return v is string && v.size() <= max; }
     function falta(campo) { return !(campo in dados()); }
     function quando(campo) { return falta(campo) || dados()[campo] is timestamp; }  // o app manda serverTimestamp()
@@ -44,10 +44,14 @@ service cloud.firestore {
         allow read, delete: if dono(uid);
         allow create, update: if dono(uid)
           && so(['tipo', 'valor', 'descricao', 'categoria', 'data', 'forma', 'origem', 'entradaId',
-                 'contaFixaId', 'emprestimoId', 'tags', 'obs', 'criadoEm', 'atualizadoEm'])
-          && dados().tipo in ['despesa', 'receita']
+                 'contaFixaId', 'emprestimoId', 'tags', 'obs', 'ambito', 'de', 'para', 'cartaoId', 'subtipo', 'criadoEm', 'atualizadoEm'])
+          && dados().tipo in ['despesa', 'receita', 'transferencia']
           && centavos(dados().valor) && dados().valor > 0
           && data(dados().data)
+          && (falta('ambito') || dados().ambito in ['pessoal', 'empresa'])
+          && (falta('de') || texto(dados().de, 100)) && (falta('para') || texto(dados().para, 100))
+          && (falta('cartaoId') || texto(dados().cartaoId, 100))
+          && (falta('subtipo') || dados().subtipo in ['reserva', 'investimento', 'fatura', 'emprestimo', 'entre_contas', 'outro'])
           && (falta('descricao') || texto(dados().descricao, 200))
           && (falta('categoria') || texto(dados().categoria, 60))
           && (falta('entradaId') || dados().entradaId == id)
@@ -96,7 +100,44 @@ service cloud.firestore {
           && so(['nome', 'icone', 'cor', 'tipo', 'orcamento', 'ordem', 'arquivada', 'palavras'])
           && texto(dados().nome, 40)
           && (falta('orcamento') || centavos(dados().orcamento))
+          && (falta('tipo') || dados().tipo in ['despesa', 'receita'])
           && (falta('palavras') || (dados().palavras is list && dados().palavras.size() <= 100));
+      }
+
+      match /patrimonio/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid)
+          && so(['nome', 'tipo', 'saldo', 'meta', 'ambito', 'ordem', 'arquivada', 'atualizadoEm', 'criadoEm'])
+          && texto(dados().nome, 60)
+          && dados().tipo in ['banco', 'dinheiro', 'reserva', 'investimento', 'bem', 'divida', 'outro']
+          && centavos(dados().saldo)
+          && (falta('meta') || centavos(dados().meta))
+          && (falta('ambito') || dados().ambito in ['pessoal', 'empresa'])
+          && (falta('ordem') || dados().ordem is int)
+          && (falta('arquivada') || dados().arquivada is bool)
+          && quando('criadoEm') && quando('atualizadoEm');
+      }
+      match /patrimonioHist/{mesId} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid) && mes(mesId)
+          && so(['mes', 'ativos', 'dividas', 'aReceber', 'liquido', 'contas', 'criadoEm', 'atualizadoEm'])
+          && dados().mes == mesId && centavos(dados().ativos) && centavos(dados().dividas) && centavos(dados().aReceber)
+          && dados().liquido is int
+          && dados().contas is map && dados().contas.size() <= 200
+          && quando('criadoEm') && quando('atualizadoEm');
+      }
+      match /cartoes/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid)
+          && so(['nome', 'fechamentoDia', 'vencimentoDia', 'limite', 'ambito', 'pagas', 'ativo', 'criadoEm', 'atualizadoEm'])
+          && texto(dados().nome, 40)
+          && dados().fechamentoDia is int && dados().fechamentoDia >= 1 && dados().fechamentoDia <= 31
+          && dados().vencimentoDia is int && dados().vencimentoDia >= 1 && dados().vencimentoDia <= 31
+          && (falta('limite') || centavos(dados().limite))
+          && (falta('ambito') || dados().ambito in ['pessoal', 'empresa'])
+          && (falta('pagas') || (dados().pagas is map && dados().pagas.size() <= 240))
+          && (falta('ativo') || dados().ativo is bool)
+          && quando('criadoEm') && quando('atualizadoEm');
       }
 
       // Contas fixas. 'pagos' guarda cada mês pago: {'2026-12': {valor, pagoEm, lancamentoId}}

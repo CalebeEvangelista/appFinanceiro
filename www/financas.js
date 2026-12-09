@@ -23,6 +23,11 @@
   function mesDe(data) { return data.slice(0, 7); }
   function diasNoMes(mes) { const [a, m] = mes.split('-').map(Number); return new Date(Date.UTC(a, m, 0)).getUTCDate(); }
   function somarMeses(mes, n) { const [a, m] = mes.split('-').map(Number); const t = new Date(Date.UTC(a, m - 1 + n, 1)); return t.toISOString().slice(0, 7); }
+  function dataValida(data) {
+    if (typeof data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return false;
+    const [a, m, d] = data.split('-').map(Number);
+    return m >= 1 && m <= 12 && d >= 1 && d <= diasNoMes(data.slice(0, 7));
+  }
 
   // ---------- dinheiro ----------
   const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -218,7 +223,7 @@
    * Tudo que vence entre 'de' e 'ate': [{tipo 'conta'|'parcela'|'agenda', id, titulo, valor, data, sentido 'pagar'|'receber'|'lembrete',
    *   avisarDiasAntes, feito}] em ordem de data.
    */
-  function compromissos({ contas = [], emprestimos = [], agenda = [], de, ate }) {
+  function compromissos({ contas = [], emprestimos = [], agenda = [], cartoes = [], lancamentos = [], de, ate, dataHoje }) {
     const out = [];
     for (let m = mesDe(de); m <= mesDe(ate); m = somarMeses(m, 1)) {
       contas.filter((c) => contaVale(c, m)).forEach((c) => {
@@ -244,20 +249,116 @@
         sentido: a.tipo === 'receber' ? 'receber' : a.tipo === 'pagar' ? 'pagar' : 'lembrete',
         avisarDiasAntes: a.avisarDiasAntes == null ? 1 : a.avisarDiasAntes, feito: !!(a.feitos && a.feitos[data]) }));
     });
+    faturas({ cartoes, lancamentos, dataHoje: dataHoje || hoje() }).forEach((f) => {
+      if (f.fechada && !f.paga && f.vencimento >= de && f.vencimento <= ate)
+        out.push({ tipo: 'fatura', id: f.cartao.id, ref: f.ref, titulo: 'Fatura · ' + f.cartao.nome, valor: f.total,
+          data: f.vencimento, sentido: 'pagar', avisarDiasAntes: 3, feito: false });
+    });
     return out.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
   }
   /**
    * Avisos de hoje: o que não foi feito e está vencido (até 60 dias atrás) ou dentro da janela de aviso.
    * Cada item ganha 'dias' (negativo = atrasado) e 'nivel' 'atrasado'|'hoje'|'logo'.
    */
-  function avisos({ contas = [], emprestimos = [], agenda = [], dataHoje }) {
+  function avisos({ contas = [], emprestimos = [], agenda = [], cartoes = [], lancamentos = [], categorias = [], dataHoje }) {
     const de = deDia(paraDia(dataHoje) - 60), ate = deDia(paraDia(dataHoje) + 31);
-    return compromissos({ contas, emprestimos, agenda, de, ate })
+    const avisosAgenda = compromissos({ contas, emprestimos, agenda, cartoes, lancamentos, de, ate, dataHoje })
       // conta fixa só se paga no mês corrente (o app marca o mês atual): meses passados não viram aviso
       .filter((c) => !c.feito && !(c.tipo === 'conta' && c.mes < mesDe(dataHoje)))
       .map((c) => Object.assign(c, { dias: diasEntre(dataHoje, c.data) }))
       .filter((c) => c.dias <= c.avisarDiasAntes)
       .map((c) => Object.assign(c, { nivel: c.dias < 0 ? 'atrasado' : c.dias === 0 ? 'hoje' : 'logo' }));
+    // Conta fixa atrasada: somente o mês anterior, se ela já existia nele.
+    const anterior = somarMeses(mesDe(dataHoje), -1);
+    contasDoMes(contas.filter((c) => c.inicio <= anterior), anterior, dataHoje)
+      .filter((x) => !x.pago && x.vencimento < dataHoje)
+      .forEach((x) => avisosAgenda.push({ tipo: 'conta', id: x.conta.id, mes: anterior, titulo: x.conta.nome,
+        valor: x.conta.valor || 0, data: x.vencimento, sentido: 'pagar', dias: diasEntre(dataHoje, x.vencimento),
+        nivel: 'atrasado', atrasadaMesAnterior: true }));
+    const doMes = lancamentos.filter((l) => l.tipo === 'despesa' && l.data && mesDe(l.data) === mesDe(dataHoje));
+    categorias.filter((c) => Number.isInteger(c.orcamento) && c.orcamento > 0).forEach((c) => {
+      const gasto = doMes.filter((l) => l.categoria === c.id).reduce((s, l) => s + l.valor, 0);
+      const uso = gasto / c.orcamento;
+      if (uso >= 0.8) avisosAgenda.push({ tipo: 'orcamento', id: c.id, titulo: c.nome + ': ' + Math.round(uso * 100) + '% do limite',
+        valor: gasto, limite: c.orcamento, nivel: uso >= 1 ? 'atrasado' : 'logo', dias: 0 });
+    });
+    return avisosAgenda;
+  }
+
+  function patrimonio({ contas = [], emprestimos = [], dataHoje }) {
+    const ativas = contas.filter((c) => c.arquivada !== true);
+    const porTipo = {};
+    ativas.forEach((c) => { porTipo[c.tipo || 'outro'] = (porTipo[c.tipo || 'outro'] || 0) + (Number.isInteger(c.saldo) ? c.saldo : 0); });
+    const ativos = ativas.filter((c) => c.tipo !== 'divida').reduce((s, c) => s + (c.saldo || 0), 0);
+    const dividas = ativas.filter((c) => c.tipo === 'divida').reduce((s, c) => s + (c.saldo || 0), 0);
+    const aReceber = emprestimos.filter((e) => !['quitado', 'perdido'].includes(e.status))
+      .reduce((s, e) => s + situacaoEmprestimo(e, dataHoje || hoje()).saldo, 0);
+    return { ativos, dividas, aReceber, liquido: ativos - dividas + aReceber, porTipo };
+  }
+  function faturaRef(cartao, data) {
+    const [a, m, d] = data.split('-').map(Number), fechamento = Math.max(1, Math.min(31, cartao.fechamentoDia || 1));
+    const ref = d <= Math.min(fechamento, diasNoMes(data.slice(0, 7))) ? data.slice(0, 7) : somarMeses(data.slice(0, 7), 1);
+    return ref;
+  }
+  function dataFatura(cartao, ref) { return vencimentoNoMes({ diaVencimento: cartao.fechamentoDia || 1 }, ref); }
+  function vencimentoFatura(cartao, ref) {
+    const fecha = cartao.fechamentoDia || 1;
+    const mes = (cartao.vencimentoDia || 1) > fecha ? ref : somarMeses(ref, 1);
+    return vencimentoNoMes({ diaVencimento: cartao.vencimentoDia || 1 }, mes);
+  }
+  function faturas({ cartoes = [], lancamentos = [], dataHoje }) {
+    const hojeData = dataHoje || hoje(), refHoje = mesDe(hojeData);
+    return cartoes.filter((c) => c.ativo !== false).map((cartao) => {
+      const refs = new Set([refHoje, somarMeses(refHoje, -1)]);
+      lancamentos.filter((l) => l.forma === 'cartao' && (!l.cartaoId || l.cartaoId === cartao.id) && l.tipo === 'despesa')
+        .forEach((l) => refs.add(faturaRef(cartao, l.data)));
+      const lista = Array.from(refs).sort().map((ref) => {
+        const compras = lancamentos.filter((l) => l.forma === 'cartao' && (!l.cartaoId || l.cartaoId === cartao.id)
+          && l.tipo === 'despesa' && faturaRef(cartao, l.data) === ref);
+        const total = compras.reduce((s, l) => s + l.valor, 0), paga = cartao.pagas && cartao.pagas[ref];
+        const fechamento = dataFatura(cartao, ref);
+        return { cartao, ref, compras, total, fechamento, vencimento: vencimentoFatura(cartao, ref), paga: !!paga,
+          fechada: fechamento <= hojeData, aberta: fechamento > hojeData };
+      });
+      // fatura que fechou antes do cartão ser cadastrado no app conta como já resolvida (não vira atraso)
+      const desde = typeof cartao.desde === 'string' ? cartao.desde : null;
+      lista.forEach((f) => { if (desde && f.fechada && f.fechamento < desde) f.paga = true; });
+      const aberta = lista.filter((f) => f.aberta).slice(-1)[0] || null;
+      const fechada = lista.filter((f) => f.fechada && !f.paga && f.total > 0).slice(-1)[0] || null;
+      const emAberto = lista.filter((f) => !f.paga).reduce((s, f) => s + f.total, 0);   // limite usado = faturas não pagas
+      return { cartao, aberta, fechada, emAberto, usoLimite: cartao.limite ? emAberto / cartao.limite : null };
+    });
+  }
+  function previsaoMes({ lancamentos = [], contas = [], emprestimos = [], agenda = [], cartoes = [], dataHoje, mes }) {
+    const m = mes || mesDe(dataHoje || hoje()), hojeData = dataHoje || hoje();
+    const ls = lancamentos.filter((l) => mesDe(l.data) === m && l.tipo !== 'transferencia');
+    const realizado = ls.reduce((s, l) => s + (l.tipo === 'receita' ? l.valor : -l.valor), 0);
+    let receber = 0, pagar = 0;
+    compromissos({ contas, emprestimos, agenda, cartoes, lancamentos, de: m + '-01', ate: m + '-' + diasNoMes(m), dataHoje: hojeData })
+      .filter((c) => !c.feito && c.data >= hojeData).forEach((c) => { if (c.sentido === 'receber') receber += c.valor; else if (c.sentido === 'pagar') pagar += c.valor; });
+    return { realizado, receber, pagar, saldo: realizado + receber - pagar };
+  }
+  function projecaoMes({ lancamentos = [], contas = [], emprestimos = [], agenda = [], cartoes = [], dataHoje, mes }) {
+    const hojeData = dataHoje || hoje(), m = mes || mesDe(hojeData), dia = +hojeData.slice(8, 10), dias = diasNoMes(m);
+    const gastoMes = lancamentos.filter((l) => l.tipo === 'despesa' && mesDe(l.data) === m);
+    const limpo = gastoMes.filter((l) => !l.contaFixaId && !(l.valor > 0 && l.valor > 3 * (function () {
+      const vs = gastoMes.map((x) => x.valor).sort((a, b) => a - b); return vs.length ? vs[Math.floor((vs.length - 1) / 2)] : 0;
+    })()));
+    // ritmo do mês misturado com o dos 3 meses anteriores: no começo do mês pesa o histórico, no fim pesa o mês
+    const variavel = (mm) => {
+      const vs = lancamentos.filter((l) => l.tipo === 'despesa' && !l.contaFixaId && mesDe(l.data) === mm).map((l) => l.valor).sort((a, b) => a - b);
+      const med = vs.length ? vs[Math.floor((vs.length - 1) / 2)] : 0;
+      return { total: vs.filter((v) => v <= 3 * med).reduce((s, v) => s + v, 0), n: vs.length };
+    };
+    const hist = [1, 2, 3].map((k) => somarMeses(m, -k)).map((mm) => ({ mm, v: variavel(mm) })).filter((x) => x.v.n > 0);
+    const ritmoHist = hist.length ? hist.reduce((s, x) => s + x.v.total / diasNoMes(x.mm), 0) / hist.length : null;
+    const decorrido = Math.max(1, dia), ritmoAtual = limpo.reduce((s, l) => s + l.valor, 0) / decorrido, peso = Math.min(1, decorrido / dias);
+    const ritmo = ritmoHist === null ? ritmoAtual : peso * ritmoAtual + (1 - peso) * ritmoHist;
+    const realizado = gastoMes.reduce((s, l) => s + l.valor, 0);
+    const futuro = compromissos({ contas, emprestimos, agenda, cartoes, lancamentos, de: hojeData, ate: m + '-' + dias, dataHoje: hojeData })
+      .filter((c) => !c.feito && c.sentido === 'pagar').reduce((s, c) => s + c.valor, 0);
+    const centro = realizado + ritmo * Math.max(0, dias - dia) + futuro;
+    return { realizado, ritmo, compromissos: futuro, minimo: Math.round(centro * 0.85), maximo: Math.round(centro * 1.15), projetado: Math.round(centro) };
   }
 
   // ---------- ler um lançamento escrito ----------
@@ -316,11 +417,11 @@
    * -> números da tela Início
    */
   function resumoDoMes({ lancamentos = [], contas = [], emprestimos = [], mes, dataHoje, orcamento = 0 }) {
-    const doMes = lancamentos.filter((l) => mesDe(l.data) === mes);
+    const doMes = lancamentos.filter((l) => l.tipo !== 'transferencia' && mesDe(l.data) === mes);
     const anterior = somarMeses(mes, -1);
     const soma = (lista, tipo) => lista.filter((l) => l.tipo === tipo).reduce((s, l) => s + l.valor, 0);
     const gasto = soma(doMes, 'despesa'), recebido = soma(doMes, 'receita');
-    const gastoAnterior = soma(lancamentos.filter((l) => mesDe(l.data) === anterior), 'despesa');
+    const gastoAnterior = soma(lancamentos.filter((l) => l.tipo !== 'transferencia' && mesDe(l.data) === anterior), 'despesa');
     const porCategoria = {};
     doMes.filter((l) => l.tipo === 'despesa').forEach((l) => { const k = l.categoria || 'outros'; porCategoria[k] = (porCategoria[k] || 0) + l.valor; });
     const categorias = Object.entries(porCategoria).map(([categoria, valor]) => ({ categoria, valor, parte: gasto ? valor / gasto : 0 }))
@@ -343,11 +444,12 @@
   }
 
   return {
-    paraDia, deDia, diasEntre, hoje, mesDe, diasNoMes, somarMeses,
+    paraDia, deDia, diasEntre, hoje, mesDe, diasNoMes, somarMeses, dataValida,
     formatar, lerValor,
     situacaoEmprestimo, evolucaoEmprestimo,
     taxaMensal, parcelaSugerida, taxaEquivalente, vencimentoParcela, situacaoParcelas,
     vencimentoNoMes, contasDoMes, resumoDoMes, compromissos, avisos, datasDaAgenda,
+    patrimonio, faturaRef, faturas, previsaoMes, projecaoMes,
     CATEGORIAS_PADRAO, interpretarTexto
   };
 });

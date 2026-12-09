@@ -215,7 +215,7 @@ select.in option{background:var(--c);color:var(--t)}
 .dica{position:fixed;z-index:95;pointer-events:none;background:#0E2445;border:1px solid var(--l);color:var(--t);font-size:13px;line-height:1.45;padding:8px 11px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);max-width:260px}
 .lado{display:none}
 body.pc{background:#05070b}
-body.pc .app{max-width:none;flex-direction:row;box-shadow:none;background:var(--bg)}
+body.pc .app{max-width:none;width:100%;flex:1 1 auto;margin:0;flex-direction:row;box-shadow:none;background:var(--bg)}
 body.pc .lado{display:flex;flex-direction:column;gap:4px;width:240px;flex:none;height:100%;padding:22px 14px;background:#070b12;border-right:1px solid #16202d;overflow-y:auto}
 .lado-logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;padding:0 10px 18px}
 .lado-logo .big{font-size:24px;letter-spacing:-.04em}
@@ -227,8 +227,9 @@ body.pc .lado{display:flex;flex-direction:column;gap:4px;width:240px;flex:none;h
 .lado-it span:first-of-type{flex:1}
 .lado-n{background:var(--y);color:var(--yt);font-size:12px;font-weight:700;border-radius:10px;padding:1px 7px}
 .lado-pe{margin-top:auto;font-size:12px;padding:10px 12px 0}
-body.pc .tela.tela-pc{padding:26px 34px 40px;gap:16px;max-width:1500px;width:100%;margin:0 auto}
-body.pc .tela:not(.tela-pc){max-width:640px;margin:0 auto;width:100%;padding-bottom:40px}
+body.pc .tela{flex:1;min-width:0;height:100%}
+body.pc .tela.tela-pc{padding:22px 18px 40px;gap:16px;width:100%}
+body.pc .tela:not(.tela-pc){padding:22px max(18px,calc((100% - 960px) / 2)) 40px}
 body.pc .modal{left:auto;right:0;transform:none;max-width:520px;box-shadow:-20px 0 60px rgba(0,0,0,.6)}
 body.pc .folha{max-width:520px}
 body.pc .aviso{bottom:28px}
@@ -236,7 +237,7 @@ body.pc .aviso{bottom:28px}
 .pc-top h1{font-size:30px;font-family:var(--d);letter-spacing:-.02em}
 .pc-acoes{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pc-acoes .chip{display:flex;align-items:center;gap:6px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .kpi{padding:14px 16px}
 .kpi-v{font-family:var(--d);font-size:25px;font-weight:700;margin:6px 0 4px;white-space:nowrap;letter-spacing:-.01em}
 .kpi-s{font-size:13px;line-height:1.35}
@@ -300,4 +301,16 @@ select.fi{cursor:pointer}
 .tb tr.tot td{font-weight:700;border-top:1px solid var(--l);cursor:default}
 .tb tr.tot{cursor:default}
 .calor{display:inline-block;padding:3px 8px;border-radius:6px}
-@media (max-width:1350px){.g2{grid-template-columns:minmax(0,1fr)}}
+/* a cada resolução: menu em ícones nas telas médias, duas colunas a partir de 1200px, folga maior nas grandes */
+@media (max-width:1199px){
+  .g2{grid-template-columns:minmax(0,1fr)}
+  body.pc .lado{width:76px;padding:18px 10px;align-items:center}
+  body.pc .lado-logo span:last-child,body.pc .lado-it span,body.pc .lado-pe{display:none}
+  body.pc .lado-logo{padding:0 0 16px}
+  body.pc .lado-novo{width:48px;height:48px;padding:0;border-radius:50%;font-size:0;gap:0}
+  body.pc .lado-it{justify-content:center;width:52px;padding:12px 0}
+  body.pc .lado-it .lado-n{display:block;position:absolute;top:4px;right:4px;font-size:10px;padding:0 5px}
+}
+@media (min-width:1200px){body.pc .tela.tela-pc{padding:24px 28px 40px}.kpis{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (min-width:1600px){body.pc .tela.tela-pc{padding:28px 40px 48px;gap:20px}.g2{gap:20px}.col{gap:20px}.kpi-v{font-size:28px}}
+@media (min-width:2200px){.g2{grid-template-columns:minmax(0,3fr) minmax(360px,1fr)}}

@@ -1,5 +1,5 @@
 // Cache offline do Financeiro. Suba a versão a cada atualização dos arquivos.
-const CACHE = 'financeiro-v2';
+const CACHE = 'financeiro-v3';
 const ARQUIVOS = ['./', 'index.html', 'style.css', 'config.js', 'vendor/firebase.js', 'financas.js', 'app.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 

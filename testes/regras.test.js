@@ -124,3 +124,40 @@ test('resumos: o app só pede; resultado só o servidor grava', async () => {
   await assertFails(setDoc(doc(d, `usuarios/${DONO}/resumos/2026-08`), { mes: '2026-07', status: 'pedido' }));
   await assertSucceeds(getDoc(doc(d, `usuarios/${DONO}/resumos/2026-11`)));
 });
+
+test('novos campos de lançamento e data restringem formato e tipo', async () => {
+  const d = db(DONO);
+  await assertSucceeds(setDoc(doc(d, `usuarios/${DONO}/lancamentos/tr`), { ...lanc, tipo: 'transferencia', ambito: 'empresa', de: 'banco', para: 'reserva', subtipo: 'reserva' }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/lancamentos/bad`), { ...lanc, ambito: 'público' }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/lancamentos/bad2`), { ...lanc, tipo: 'transferência' }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/lancamentos/bad3`), { ...lanc, data: '2026-13-01' }));
+});
+
+test('patrimônio valida campos, tipos, saldo e dono', async () => {
+  const p = `usuarios/${DONO}/patrimonio`;
+  await assertSucceeds(setDoc(doc(db(DONO), `${p}/banco`), { nome: 'Banco', tipo: 'banco', saldo: 25000, meta: 50000 }));
+  await assertFails(setDoc(doc(db(DONO), `${p}/estranho`), { nome: 'Banco', tipo: 'banco', saldo: 25000, x: true }));
+  await assertFails(setDoc(doc(db(DONO), `${p}/tipo`), { nome: 'Banco', tipo: 'crypto', saldo: 25000 }));
+  await assertFails(setDoc(doc(db(DONO), `${p}/saldo`), { nome: 'Banco', tipo: 'banco', saldo: -1 }));
+  await assertFails(setDoc(doc(db('outro'), `${p}/fora`), { nome: 'Banco', tipo: 'banco', saldo: 25000 }));
+});
+
+test('histórico patrimonial valida mês e tipos', async () => {
+  const p = `usuarios/${DONO}/patrimonioHist`;
+  const h = { mes: '2026-12', ativos: 10000, dividas: 2000, aReceber: 500, liquido: 8500, contas: { banco: 10000 } };
+  await assertSucceeds(setDoc(doc(db(DONO), `${p}/2026-12`), h));
+  await assertFails(setDoc(doc(db(DONO), `${p}/2026-13`), { ...h, mes: '2026-13' }));
+  await assertFails(setDoc(doc(db(DONO), `${p}/2026-11`), { ...h, mes: '2026-11', surpresa: 1 }));
+  await assertFails(setDoc(doc(db(DONO), `${p}/2026-10`), { ...h, mes: '2026-10', ativos: '100' }));
+  await assertFails(setDoc(doc(db('outro'), `${p}/2026-12`), h));
+});
+
+test('cartões validam ciclos, limites e dono', async () => {
+  const p = `usuarios/${DONO}/cartoes`;
+  const c = { nome: 'Visa', fechamentoDia: 10, vencimentoDia: 20, limite: 100000, pagas: {}, ativo: true };
+  await assertSucceeds(setDoc(doc(db(DONO), `${p}/visa`), c));
+  await assertFails(setDoc(doc(db(DONO), `${p}/estranho`), { ...c, extra: true }));
+  await assertFails(setDoc(doc(db(DONO), `${p}/tipo`), { ...c, fechamentoDia: '10' }));
+  await assertFails(setDoc(doc(db(DONO), `${p}/dia`), { ...c, vencimentoDia: 32 }));
+  await assertFails(setDoc(doc(db('outro'), `${p}/fora`), c));
+});
