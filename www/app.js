@@ -1558,8 +1558,8 @@
     const tx = taxaDe(st) || 2, dica = (tipo, nome) => {
       const val = F.parcelaSugerida(v, { tipo: tipo, taxa: tipo === 'nenhum' ? 0 : tx, periodo: 'mes' }, n, f);
       const on = !pv && st.tipo === tipo;
-      return '<button class="chip' + (on ? ' on' : '') + '" data-a="usarSug" data-v="' + tipo + '" style="flex-direction:column;align-items:flex-start;gap:0;padding:7px 11px;line-height:1.25">' +
-        '<span style="font-size:12px">' + nome + '</span><b style="font-size:14px">' + n + '× ' + fmt(val) + '</b></button>';
+      return '<button class="chip' + (on ? ' on' : '') + '" data-a="usarSug" data-v="' + tipo + '" style="flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;height:auto;min-height:48px;padding:7px 12px;line-height:1.25;flex:1 1 0;min-width:0;border-radius:14px">' +
+        '<span style="font-size:12px">' + nome + ' · ' + n + '×</span><b style="font-size:14px;overflow-wrap:anywhere">' + fmt(val) + '</b></button>';
     };
     h += '<div class="lab" style="margin-top:10px">Dica com ' + taxaTxt(tx) + '% ao mês · toque para usar</div>' +
       '<div class="chips" style="margin-top:6px">' + dica('nenhum', 'Sem juros') + dica('simples', 'Simples') + dica('composto', 'Composto') + '</div>';
