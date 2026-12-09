@@ -22,7 +22,9 @@ TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "")
 TELEGRAM_PERMITIDOS = {int(x) for x in os.getenv("TELEGRAM_PERMITIDOS", "").split(",") if x.strip()}
 
 IA = os.getenv("IA", "claude")
-MODELOS = {"texto": os.getenv("IA_MODELO_RAPIDO", "haiku"), "visao": os.getenv("IA_MODELO_VISAO", "sonnet")}
+MODELOS = {"texto": os.getenv("IA_MODELO_RAPIDO", "haiku"), "visao": os.getenv("IA_MODELO_VISAO", "sonnet"),
+           "analise": os.getenv("IA_MODELO_ANALISE", "sonnet"),     # perguntas livres e lentes do resumo mensal
+           "sintese": os.getenv("IA_MODELO_SINTESE", "opus")}       # quem junta as lentes no parecer do mês
 WHISPER_MODELO = os.getenv("WHISPER_MODELO", "small")
 
 CODIGO_VALIDADE_MIN = 10        # código de vínculo do app

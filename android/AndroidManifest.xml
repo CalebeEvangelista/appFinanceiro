@@ -12,6 +12,9 @@
     <!-- só Android 8 e 9: criar a foto temporária no MediaStore (do 10 em diante não precisa) -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
+    <!-- avisos de contas, parcelas e agenda (notificação local; Android 13+ pede permissão) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
@@ -37,5 +40,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver android:name=".Avisos" android:exported="false" />
     </application>
 </manifest>

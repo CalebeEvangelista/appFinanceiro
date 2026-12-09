@@ -118,6 +118,59 @@ test('interpretarTexto lê o jeito de falar', () => {
   assert.strictEqual(F.interpretarTexto('oi', null, h), null);
 });
 
+test('parcela sugerida: sem juros, simples, composto, mensal e semanal', () => {
+  const j = (tipo) => ({ tipo, taxa: 5, periodo: 'mes' });
+  assert.strictEqual(F.parcelaSugerida(300000, j('nenhum'), 6), 50000);
+  assert.strictEqual(F.parcelaSugerida(300000, j('simples'), 6), 65000);          // 3000 × 1,30 / 6
+  assert.strictEqual(F.parcelaSugerida(300000, j('composto'), 6), 59106);         // Price 5% a.m.: 591,05… -> 591,06
+  assert.strictEqual(F.parcelaSugerida(100000, j('nenhum'), 3), 33334);           // arredonda para cima
+  assert.strictEqual(F.parcelaSugerida(300000, j('simples'), 6, 'semana'), Math.ceil(300000 * (1 + 0.05 * 7 / 30 * 6) / 6));
+  assert.ok(F.parcelaSugerida(300000, j('composto'), 6, 'semana') < F.parcelaSugerida(300000, j('composto'), 6));
+});
+
+test('taxa equivalente da parcela escolhida', () => {
+  const t = F.taxaEquivalente(300000, 59106, 6);
+  assert.ok(Math.abs(t.composto - 5) < 0.01, t.composto);
+  assert.ok(Math.abs(t.simples - (59106 * 6 / 300000 - 1) / 6 * 100) < 1e-9);
+  assert.deepStrictEqual(F.taxaEquivalente(300000, 50000, 6), { composto: 0, simples: 0 });
+});
+
+test('parcelas: vencimentos, atrasadas, próxima e saldo pelo combinado', () => {
+  assert.strictEqual(F.vencimentoParcela('2027-01-31', 1), '2027-02-28');
+  assert.strictEqual(F.vencimentoParcela('2026-12-08', 2, 'semana'), '2026-12-22');
+  const e = { valor: 300000, data: '2026-12-08', juros: { tipo: 'simples', taxa: 5 }, status: 'aberto',
+    parcelas: { quantidade: 6, valor: 65000, inicio: '2027-01-08' }, pagamentos: [{ data: '2027-01-08', valor: 65000 }, { data: '2027-02-10', valor: 30000 }] };
+  const s = F.situacaoParcelas(e, '2027-03-09');
+  assert.deepStrictEqual([s.pagas, s.devidas, s.atrasadas, s.total], [1, 3, 2, 390000]);
+  assert.deepStrictEqual(s.proxima, { numero: 2, data: '2027-02-08', valor: 35000 });   // resto da 2ª parcela
+  assert.strictEqual(F.situacaoEmprestimo(e, '2027-03-09').saldo, 390000 - 95000);
+  const sem = F.situacaoParcelas(Object.assign({}, e, { parcelas: Object.assign({}, e.parcelas, { frequencia: 'semana' }) }), '2027-01-20');
+  assert.deepStrictEqual([sem.devidas, sem.ultima], [2, '2027-02-12']);
+  assert.strictEqual(F.situacaoParcelas({ valor: 1, data: '2026-01-01' }, '2026-02-01'), null);
+});
+
+test('agenda: datas de item único, semanal e mensal', () => {
+  assert.deepStrictEqual(F.datasDaAgenda({ data: '2026-12-10', repetir: 'nao' }, '2026-12-01', '2027-01-31'), ['2026-12-10']);
+  assert.deepStrictEqual(F.datasDaAgenda({ data: '2026-12-01', repetir: 'semanal' }, '2026-12-05', '2026-12-20'), ['2026-12-08', '2026-12-15']);
+  assert.deepStrictEqual(F.datasDaAgenda({ data: '2026-11-30', repetir: 'mensal' }, '2026-12-01', '2027-02-28'), ['2026-12-30', '2027-01-30', '2027-02-28']);
+});
+
+test('avisos juntam contas, parcelas e agenda na janela de aviso', () => {
+  const contas = [{ id: 'luz', nome: 'Luz', valor: 18000, diaVencimento: 10, inicio: '2026-01', lembrarDiasAntes: 3, pagos: {} },
+    { id: 'net', nome: 'Internet', valor: 12000, diaVencimento: 25, inicio: '2026-01', pagos: {} },
+    { id: 'agua', nome: 'Água', valor: 9000, diaVencimento: 5, inicio: '2026-01', pagos: { '2026-12': { valor: 9000 } } }];
+  const emprestimos = [{ id: 'e', pessoa: 'Ana', valor: 300000, data: '2026-11-01', status: 'aberto',
+    parcelas: { quantidade: 3, valor: 100000, inicio: '2026-12-01' }, pagamentos: [] }];
+  const agenda = [{ id: 's', titulo: 'Salário', tipo: 'receber', valor: 500000, data: '2026-11-08', repetir: 'mensal', avisarDiasAntes: 0, feitos: {} }];
+  const a = F.avisos({ contas, emprestimos, agenda, dataHoje: '2026-12-08' });
+  assert.deepStrictEqual(a.map((x) => [x.tipo, x.titulo, x.nivel, x.dias]), [
+    ['agenda', 'Salário', 'atrasado', -30],
+    ['parcela', 'Parcela 1/3 · Ana', 'atrasado', -7],
+    ['agenda', 'Salário', 'hoje', 0],
+    ['conta', 'Luz', 'logo', 2]
+  ]);
+});
+
 test('conta de valor variável: total usa o valor pago', () => {
   const r = F.resumoDoMes({ mes: '2026-12', dataHoje: '2026-12-20',
     contas: [{ nome: 'Luz', valor: 18000, valorVariavel: true, diaVencimento: 9, inicio: '2026-01', pagos: { '2026-12': { valor: 21000 } } }] });

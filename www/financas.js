@@ -60,9 +60,89 @@
       .sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
   }
 
+  // ---------- parcelas combinadas ----------
+  // Empréstimo parcelado: emp.parcelas = {quantidade, valor (centavos), inicio 'AAAA-MM-DD' da 1ª parcela}.
+  // Com parcelas, o combinado manda: a pessoa deve quantidade × valor; o saldo é esse total menos o que já pagou.
+  function parcelasValidas(emp) {
+    const p = emp && emp.parcelas;
+    return !!(p && Number.isInteger(p.quantidade) && p.quantidade >= 1 && Number.isInteger(p.valor) && p.valor > 0);
+  }
+  /** Taxa ao mês em fração (2% a.m. = 0.02). Sem juros = 0. */
+  function taxaMensal(juros) {
+    if (!juros || juros.tipo === 'nenhum' || !juros.taxa) return 0;
+    const i = juros.taxa / 100, p = juros.periodo || 'mes';
+    return p === 'mes' ? i : p === 'ano' ? i / 12 : i * 30;
+  }
+  /** Taxa por parcela: mensal = a do mês; semanal = 7/30 do mês (simples) ou (1+i)^(7/30) - 1 (composto). */
+  function taxaPorParcela(juros, freq) {
+    const i = taxaMensal(juros);
+    if (freq !== 'semana' || !i) return i;
+    return (juros && juros.tipo) === 'composto' ? Math.pow(1 + i, 7 / 30) - 1 : i * 7 / 30;
+  }
+  /**
+   * Parcela sugerida (centavos, arredondada para cima) para quitar 'valor' em n parcelas (freq 'mes' ou 'semana').
+   * sem juros: valor / n · simples: valor × (1 + i·n) / n · composto: tabela Price.
+   */
+  function parcelaSugerida(valor, juros, n, freq) {
+    n = Math.max(1, Math.floor(n) || 1);
+    const i = taxaPorParcela(juros, freq), tipo = (juros && juros.tipo) || 'nenhum';
+    let p;
+    if (!i || tipo === 'nenhum') p = valor / n;
+    else if (tipo === 'simples') p = valor * (1 + i * n) / n;
+    else p = valor * i / (1 - Math.pow(1 + i, -n));
+    return Math.ceil(Math.round(p * 1000) / 1000);
+  }
+  /** Juros AO MÊS (%) que uma parcela escolhida representa: composto (Price) e simples. 0 se não passa do valor. */
+  function taxaEquivalente(valor, parcela, n, freq) {
+    const t = taxaEquivalentePeriodo(valor, parcela, n);
+    if (freq !== 'semana') return t;
+    return { composto: (Math.pow(1 + t.composto / 100, 30 / 7) - 1) * 100, simples: t.simples * 30 / 7 };
+  }
+  function taxaEquivalentePeriodo(valor, parcela, n) {
+    n = Math.max(1, Math.floor(n) || 1);
+    if (!valor || parcela * n <= valor) return { composto: 0, simples: 0 };
+    let lo = 0, hi = 1;
+    while (valor * hi / (1 - Math.pow(1 + hi, -n)) < parcela && hi < 1e6) hi *= 2;
+    for (let k = 0; k < 80; k++) {
+      const mid = (lo + hi) / 2;
+      if (valor * mid / (1 - Math.pow(1 + mid, -n)) > parcela) hi = mid; else lo = mid;
+    }
+    return { composto: lo * 100, simples: (parcela * n / valor - 1) / n * 100 };
+  }
+  /** Data da parcela k (0 = primeira). Mensal: mesmo dia do mês (31 vira o último dia). Semanal: a cada 7 dias. */
+  function vencimentoParcela(inicio, k, freq) {
+    if (freq === 'semana') return deDia(paraDia(inicio) + 7 * k);
+    const mes = somarMeses(mesDe(inicio), k);
+    return mes + '-' + String(Math.min(+inicio.slice(8, 10), diasNoMes(mes))).padStart(2, '0');
+  }
+  /** Andamento do parcelamento numa data: pagas, vencidas até hoje, atrasadas e a próxima. null se não for parcelado. */
+  function situacaoParcelas(emp, ate) {
+    if (!parcelasValidas(emp)) return null;
+    const p = emp.parcelas, q = p.quantidade, v = p.valor, total = q * v, f = p.frequencia === 'semana' ? 'semana' : 'mes';
+    const inicio = typeof p.inicio === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.inicio) ? p.inicio : vencimentoParcela(emp.data, 1, f);
+    const pago = pagamentosValidos(emp, '9999-12-31').reduce((s, x) => s + x.valor, 0);
+    const pagas = Math.min(q, Math.floor(pago / v));
+    let devidas = 0;
+    while (devidas < q && vencimentoParcela(inicio, devidas, f) <= ate) devidas++;
+    const quitado = pago >= total;
+    const prox = quitado ? null : Math.min(pagas, q - 1);
+    return {
+      quantidade: q, valor: v, total, pago, inicio, frequencia: f, pagas, devidas,
+      ultima: vencimentoParcela(inicio, q - 1, f),
+      atrasadas: Math.max(0, devidas - pagas),
+      proxima: prox == null ? null : { numero: prox + 1, data: vencimentoParcela(inicio, prox, f), valor: Math.min((prox + 1) * v, total) - pago }
+    };
+  }
+
   function situacaoEmprestimo(emp, ate) {
     const tipo = (emp.juros && emp.juros.tipo) || 'nenhum';
     if (ate < emp.data) ate = emp.data;
+    if (parcelasValidas(emp)) {   // parcelado: vale o combinado
+      const total = emp.parcelas.quantidade * emp.parcelas.valor;
+      const pago = pagamentosValidos(emp, ate).reduce((s, x) => s + x.valor, 0);
+      const saldo = Math.max(0, total - pago), principal = total ? Math.round(saldo * Math.min(emp.valor, total) / total) : 0;
+      return { saldo, principal, juros: saldo - principal, pago, jurosTotal: Math.max(0, total - emp.valor) };
+    }
     // 'principal' = quanto do valor emprestado ainda está em aberto; 'saldo' = principal + juros em aberto.
     // Em qualquer tipo, o pagamento abate primeiro os juros em aberto e depois o principal.
     let principal = emp.valor, saldo = emp.valor, pago = 0, jurosTotal = 0, dataRef = emp.data;
@@ -118,6 +198,66 @@
       else if (dias <= (c.lembrarDiasAntes == null ? aviso : c.lembrarDiasAntes)) status = 'vence-logo';
       return { conta: c, vencimento, pago: pago || null, status, dias };
     }).sort((a, b) => (a.vencimento < b.vencimento ? -1 : 1));
+  }
+
+  // ---------- compromissos e avisos (contas, parcelas a receber, agenda) ----------
+  // agenda/{id}: {titulo, tipo 'pagar'|'receber'|'lembrete', valor?, data 'AAAA-MM-DD', repetir 'nao'|'semanal'|'mensal',
+  //               avisarDiasAntes, feitos: {'AAAA-MM-DD': true}, ativa}
+  /** Datas de um item da agenda entre 'de' e 'ate' (inclusive). */
+  function datasDaAgenda(a, de, ate) {
+    if (!a || typeof a.data !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(a.data)) return [];
+    const out = [];
+    for (let k = 0; k < 600; k++) {
+      const d = a.repetir === 'semanal' ? vencimentoParcela(a.data, k, 'semana') : a.repetir === 'mensal' ? vencimentoParcela(a.data, k) : (k ? null : a.data);
+      if (!d || d > ate) break;
+      if (d >= de) out.push(d);
+    }
+    return out;
+  }
+  /**
+   * Tudo que vence entre 'de' e 'ate': [{tipo 'conta'|'parcela'|'agenda', id, titulo, valor, data, sentido 'pagar'|'receber'|'lembrete',
+   *   avisarDiasAntes, feito}] em ordem de data.
+   */
+  function compromissos({ contas = [], emprestimos = [], agenda = [], de, ate }) {
+    const out = [];
+    for (let m = mesDe(de); m <= mesDe(ate); m = somarMeses(m, 1)) {
+      contas.filter((c) => contaVale(c, m)).forEach((c) => {
+        const data = vencimentoNoMes(c, m);
+        if (data < de || data > ate) return;
+        out.push({ tipo: 'conta', id: c.id, mes: m, titulo: c.nome, valor: c.valor || 0, data, sentido: 'pagar',
+          avisarDiasAntes: c.lembrarDiasAntes == null ? 3 : c.lembrarDiasAntes, feito: !!(c.pagos && c.pagos[m]) });
+      });
+    }
+    emprestimos.filter((e) => (e.status || 'aberto') === 'aberto' && parcelasValidas(e)).forEach((e) => {
+      const s = situacaoParcelas(e, de);
+      for (let k = 0; k < s.quantidade; k++) {
+        const data = vencimentoParcela(s.inicio, k, s.frequencia);
+        if (data > ate) break;
+        if (data < de) continue;
+        const valor = k === s.pagas && s.proxima ? s.proxima.valor : s.valor;
+        out.push({ tipo: 'parcela', id: e.id, numero: k + 1, titulo: 'Parcela ' + (k + 1) + '/' + s.quantidade + ' · ' + e.pessoa,
+          valor, data, sentido: 'receber', avisarDiasAntes: 1, feito: k < s.pagas });
+      }
+    });
+    agenda.filter((a) => a.ativa !== false).forEach((a) => {
+      datasDaAgenda(a, de, ate).forEach((data) => out.push({ tipo: 'agenda', id: a.id, titulo: a.titulo, valor: a.valor || 0, data,
+        sentido: a.tipo === 'receber' ? 'receber' : a.tipo === 'pagar' ? 'pagar' : 'lembrete',
+        avisarDiasAntes: a.avisarDiasAntes == null ? 1 : a.avisarDiasAntes, feito: !!(a.feitos && a.feitos[data]) }));
+    });
+    return out.sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
+  }
+  /**
+   * Avisos de hoje: o que não foi feito e está vencido (até 60 dias atrás) ou dentro da janela de aviso.
+   * Cada item ganha 'dias' (negativo = atrasado) e 'nivel' 'atrasado'|'hoje'|'logo'.
+   */
+  function avisos({ contas = [], emprestimos = [], agenda = [], dataHoje }) {
+    const de = deDia(paraDia(dataHoje) - 60), ate = deDia(paraDia(dataHoje) + 31);
+    return compromissos({ contas, emprestimos, agenda, de, ate })
+      // conta fixa só se paga no mês corrente (o app marca o mês atual): meses passados não viram aviso
+      .filter((c) => !c.feito && !(c.tipo === 'conta' && c.mes < mesDe(dataHoje)))
+      .map((c) => Object.assign(c, { dias: diasEntre(dataHoje, c.data) }))
+      .filter((c) => c.dias <= c.avisarDiasAntes)
+      .map((c) => Object.assign(c, { nivel: c.dias < 0 ? 'atrasado' : c.dias === 0 ? 'hoje' : 'logo' }));
   }
 
   // ---------- ler um lançamento escrito ----------
@@ -206,7 +346,8 @@
     paraDia, deDia, diasEntre, hoje, mesDe, diasNoMes, somarMeses,
     formatar, lerValor,
     situacaoEmprestimo, evolucaoEmprestimo,
-    vencimentoNoMes, contasDoMes, resumoDoMes,
+    taxaMensal, parcelaSugerida, taxaEquivalente, vencimentoParcela, situacaoParcelas,
+    vencimentoNoMes, contasDoMes, resumoDoMes, compromissos, avisos, datasDaAgenda,
     CATEGORIAS_PADRAO, interpretarTexto
   };
 });

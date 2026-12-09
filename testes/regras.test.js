@@ -83,6 +83,13 @@ test('empréstimo e conta fixa', async () => {
     juros: { tipo: 'composto', taxa: 2, periodo: 'mes' }, status: 'aberto', pagamentos: [{ data: '2026-10-01', valor: 10000 }] }));
   await assertFails(setDoc(doc(d, `usuarios/${DONO}/emprestimos/x`), { pessoa: 'X', valor: 100, data: '2026-08-01',
     juros: { tipo: 'agiota', taxa: 2 }, status: 'aberto' }));
+  await assertSucceeds(setDoc(doc(d, `usuarios/${DONO}/emprestimos/p`), { pessoa: 'Ana', valor: 300000, data: '2026-12-08',
+    juros: { tipo: 'simples', taxa: 5, periodo: 'mes' }, status: 'aberto', pagamentos: [],
+    parcelas: { quantidade: 6, valor: 65000, inicio: '2027-01-08', frequencia: 'semana' } }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/emprestimos/q`), { pessoa: 'Bia', valor: 300000, data: '2026-12-08',
+    juros: { tipo: 'nenhum' }, status: 'aberto', parcelas: { quantidade: 0, valor: 65000, inicio: '2027-01-08' } }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/emprestimos/r`), { pessoa: 'Cid', valor: 300000, data: '2026-12-08',
+    juros: { tipo: 'nenhum' }, status: 'aberto', parcelas: { quantidade: 6, valor: 65000, inicio: '2027-01-08', frequencia: 'diaria' } }));
   await assertSucceeds(setDoc(doc(d, `usuarios/${DONO}/contasFixas/luz`), { nome: 'Luz', valor: 18640, diaVencimento: 9,
     inicio: '2026-01', pagos: { '2026-11': { valor: 17900 } } }));
   await assertFails(setDoc(doc(d, `usuarios/${DONO}/contasFixas/y`), { nome: 'Y', valor: 100, diaVencimento: 32, inicio: '2026-01' }));
@@ -96,4 +103,24 @@ test('integração pode ser apagada; código de vínculo usa a hora do servidor'
   await assertFails(setDoc(doc(d, 'codigos/111111'), { uid: DONO, canal: 'telegram', criadoEm: Timestamp.fromMillis(Date.now() + 3600e3) }));
   await assertFails(setDoc(doc(d, 'codigos/222222'), { uid: 'outro', canal: 'telegram', criadoEm: serverTimestamp() }));
   await assertFails(setDoc(doc(db('estranho'), 'codigos/333333'), { uid: 'estranho', canal: 'telegram', criadoEm: serverTimestamp() }));
+});
+
+test('agenda: tipos e repetição válidos; campos desconhecidos não', async () => {
+  const d = db(DONO), ag = { titulo: 'IPVA', tipo: 'pagar', valor: 142000, data: '2027-01-10', repetir: 'nao', avisarDiasAntes: 3, feitos: {}, ativa: true };
+  await assertSucceeds(setDoc(doc(d, `usuarios/${DONO}/agenda/a1`), ag));
+  await assertSucceeds(setDoc(doc(d, `usuarios/${DONO}/agenda/a2`), { ...ag, tipo: 'lembrete', valor: 0, repetir: 'mensal' }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/agenda/a3`), { ...ag, tipo: 'transferir' }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/agenda/a4`), { ...ag, repetir: 'diario' }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/agenda/a5`), { ...ag, avisarDiasAntes: 90 }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/agenda/a6`), { ...ag, hack: 1 }));
+  await assertFails(setDoc(doc(db('estranho'), `usuarios/${DONO}/agenda/a7`), ag));
+});
+
+test('resumos: o app só pede; resultado só o servidor grava', async () => {
+  const d = db(DONO);
+  await assertSucceeds(setDoc(doc(d, `usuarios/${DONO}/resumos/2026-11`), { mes: '2026-11', status: 'pedido', criadoEm: serverTimestamp() }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/resumos/2026-10`), { mes: '2026-10', status: 'pronto' }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/resumos/2026-09`), { mes: '2026-09', status: 'pedido', resultado: { nota: 10 } }));
+  await assertFails(setDoc(doc(d, `usuarios/${DONO}/resumos/2026-08`), { mes: '2026-07', status: 'pedido' }));
+  await assertSucceeds(getDoc(doc(d, `usuarios/${DONO}/resumos/2026-11`)));
 });

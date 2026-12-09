@@ -78,6 +78,18 @@ public class MainActivity extends Activity {
         else web.loadUrl(INICIO);
     }
 
+    private static final int PEDIR_NOTIF = 13;
+    private boolean pediuNotif = false;
+
+    private void pedirPermissaoNotificacao() {
+        if (Build.VERSION.SDK_INT < 33 || pediuNotif) return;
+        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return;
+        pediuNotif = true;
+        runOnUiThread(new Runnable() {
+            @Override public void run() { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, PEDIR_NOTIF); }
+        });
+    }
+
     @Override
     protected void onDestroy() {
         if (isFinishing()) apagarFotoTemporaria();
@@ -440,6 +452,21 @@ public class MainActivity extends Activity {
 
     /** Métodos chamados pelo app.js (window.AndroidPonte). */
     private class Ponte {
+        /** Avisos (contas, parcelas, agenda) viram alarmes locais. Pede a permissão de notificação no Android 13+. */
+        @JavascriptInterface
+        public void agendarAvisos(String json) {
+            try {
+                Avisos.criarCanal(MainActivity.this);
+                pedirPermissaoNotificacao();
+                Avisos.agendar(MainActivity.this, json);
+            } catch (Exception e) { /* lista inválida: mantém os alarmes antigos */ }
+        }
+
+        @JavascriptInterface
+        public void pedirNotificacoes() {
+            pedirPermissaoNotificacao();
+        }
+
         @JavascriptInterface
         public void copiar(String texto) {
             runOnUiThread(new Copiar(texto));

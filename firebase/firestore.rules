@@ -120,8 +120,15 @@ service cloud.firestore {
       match /emprestimos/{id} {
         allow read, delete: if dono(uid);
         allow create, update: if dono(uid)
-          && so(['pessoa', 'contato', 'valor', 'data', 'juros', 'vencimento', 'status', 'pagamentos', 'obs',
+          && so(['pessoa', 'contato', 'valor', 'data', 'juros', 'vencimento', 'status', 'pagamentos', 'obs', 'parcelas',
                  'criadoEm', 'atualizadoEm'])
+          // parcelas combinadas: {quantidade 1..120, valor da parcela, inicio = data da 1ª, frequencia mes|semana}
+          && (falta('parcelas') || (dados().parcelas is map
+                && dados().parcelas.keys().hasOnly(['quantidade', 'valor', 'inicio', 'frequencia'])
+                && dados().parcelas.quantidade is int && dados().parcelas.quantidade >= 1 && dados().parcelas.quantidade <= 120
+                && centavos(dados().parcelas.valor) && dados().parcelas.valor > 0
+                && data(dados().parcelas.inicio)
+                && dados().parcelas.get('frequencia', 'mes') in ['mes', 'semana']))
           && texto(dados().pessoa, 80)
           && centavos(dados().valor) && dados().valor > 0
           && data(dados().data)
@@ -132,6 +139,31 @@ service cloud.firestore {
           && (!('periodo' in dados().juros) || dados().juros.periodo in ['dia', 'mes', 'ano'])
           && dados().status in ['aberto', 'quitado', 'perdido']
           && (falta('pagamentos') || (dados().pagamentos is list && dados().pagamentos.size() <= 500))
+          && quando('criadoEm') && quando('atualizadoEm');
+      }
+
+      // Agenda: compromissos avulsos ou repetidos (pagar, receber, lembrete) que viram avisos.
+      // feitos = {'AAAA-MM-DD': true} marca cada ocorrência resolvida.
+      match /agenda/{id} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid)
+          && so(['titulo', 'tipo', 'valor', 'data', 'repetir', 'avisarDiasAntes', 'feitos', 'ativa', 'categoria', 'criadoEm', 'atualizadoEm'])
+          && texto(dados().titulo, 80)
+          && dados().tipo in ['pagar', 'receber', 'lembrete']
+          && (falta('valor') || centavos(dados().valor))
+          && data(dados().data)
+          && dados().repetir in ['nao', 'semanal', 'mensal']
+          && (falta('avisarDiasAntes') || (dados().avisarDiasAntes is int && dados().avisarDiasAntes >= 0 && dados().avisarDiasAntes <= 30))
+          && (falta('feitos') || (dados().feitos is map && dados().feitos.size() <= 1000))
+          && quando('criadoEm') && quando('atualizadoEm');
+      }
+
+      // Resumo mensal com IA: o app só PEDE (status 'pedido'); o servidor (Admin SDK) processa e grava o resultado.
+      match /resumos/{mes} {
+        allow read, delete: if dono(uid);
+        allow create, update: if dono(uid) && mes.matches('^[0-9]{4}-[0-9]{2}$')
+          && dados().keys().hasOnly(['mes', 'status', 'criadoEm', 'atualizadoEm'])
+          && dados().mes == mes && dados().status == 'pedido'
           && quando('criadoEm') && quando('atualizadoEm');
       }
 
